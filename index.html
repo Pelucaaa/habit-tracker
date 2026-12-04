@@ -50,7 +50,7 @@ h2{font:400 26px/1.2 var(--serif);margin:36px 0 12px}
 .btn.pri{background:var(--acc);color:var(--acc-fg);border-color:var(--acc)}
 .btn.pri:hover{opacity:.88}
 .btn.del{color:var(--neg)}
-input[type=text],input[type=number],input[type=datetime-local],input[type=date],select,textarea{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:7px 10px;width:100%;transition:border-color .2s}
+input[type=text],input[type=number],input[type=datetime-local],input[type=date],input[type=time],select,textarea{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:7px 10px;width:100%;transition:border-color .2s}
 input:hover,select:hover,textarea:hover{border-color:var(--mut)}
 textarea{min-height:80px;resize:vertical}
 label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:10px}
@@ -280,6 +280,16 @@ header .tab{padding:7px 10px}
 .guide article ul{padding-left:20px;margin:6px 0}.guide article li{margin:4px 0}
 .guide code{font:13px ui-monospace,Consolas,monospace;background:var(--soft);border:1px solid var(--line);border-radius:5px;padding:1px 5px}
 @media (max-width:820px){.guide{grid-template-columns:1fr}.guide nav{position:static;flex-direction:row;flex-wrap:wrap}}
+.ses{display:flex;gap:10px;align-items:flex-start;font-size:13px;padding:10px 12px;border-radius:10px;background:var(--soft);margin:6px 0 4px}
+.ses .dot{flex:none;width:8px;height:8px;border-radius:50%;margin-top:6px;background:var(--mut)}
+.ses .dot.ok{background:var(--pos);animation:pulse 2s infinite}.ses .dot.no{background:var(--neg)}.ses .dot.late{background:#c98a1b}.ses .dot.prep{background:var(--fg)}
+.tile .extra{display:block;font-style:normal;font-size:11px;font-weight:400;opacity:.6}
+.chip.ob{border-color:var(--fg)}
+.chip .obl{font-size:11px;color:var(--mut);border:1px solid var(--line);border-radius:10px;padding:0 6px;margin-right:2px}
+.chip.ob .obl{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.plan-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0 12px}
+@media (max-width:820px){.plan-grid{grid-template-columns:1fr 1fr}}
+.plan-sum{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:10px;font-size:14px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -350,8 +360,16 @@ const saveCfg = () => guardar("config", S.cfg);
 
 /* ---------- calificación (reglas fijas) ---------- */
 // shortcut: la nota va por nº de confluencias (3+ = A, 2 = B, 0-1 = C); si quieres otra regla se cambia aquí
-const nota = conf => (conf||[]).length>=3?"A":(conf||[]).length==2?"B":"C";
-const notaTxt = {A:"Setup de calidad. Adelante si respetas tu riesgo.",B:"Aceptable. Gestiona con cuidado.",C:"Pocas confluencias. Mejor esperar."};
+// con confluencias obligatorias: falta alguna = C; todas = B; todas + algún extra = A. Sin obligatorias: por número (3+ A, 2 B).
+const obligatorias = () => (S.cfg.obligatorias||[]).filter(o=>S.cfg.confluencias.includes(o));
+const faltan = conf => obligatorias().filter(o=>!(conf||[]).includes(o));
+function notaConf(conf){ conf=conf||[]; const ob=obligatorias();
+  if(!ob.length) return conf.length>=3?"A":conf.length==2?"B":"C";
+  return faltan(conf).length ? "C" : conf.length>ob.length ? "A" : "B"; }
+// los trades guardan su nota; los antiguos sin nota usan la regla vieja (por número)
+const nota = x => Array.isArray(x)||x==null ? notaConf(x) : (x.nota || ((x.conf||[]).length>=3?"A":(x.conf||[]).length==2?"B":"C"));
+const notaTxt = {A:"Todo lo obligatorio y extras. Setup de calidad.",B:"Cumple lo obligatorio. Entrada válida: gestiona con cuidado.",C:"Pocas confluencias. Mejor esperar."};
+const notaMsg = conf => { const f=faltan(conf), g=notaConf(conf); return g=="C"&&obligatorias().length ? `No entres. Falta: ${f.slice(0,3).join(", ")}${f.length>3?` y ${f.length-3} más`:""}.` : notaTxt[g]; };
 const disciplinado = t => (t.post||[]).length >= S.cfg.checklistPost.length;
 
 function grupo(trades, key){
@@ -362,9 +380,9 @@ function grupo(trades, key){
 function analisisTrades(ts){
   const out = [], add=(tipo,txt)=>out.push({tipo,txt});
   if(ts.length<3) return out;
-  const porNota = grupo(ts,t=>nota(t.conf));
+  const porNota = grupo(ts,t=>nota(t));
   const C = porNota.find(x=>x.k=="C"), A = porNota.find(x=>x.k=="A");
-  if(C && C.n>=2 && C.r<0) add("mal",`Tus trades C (pocas confluencias) suman ${fmtR(C.r)} en ${C.n} operaciones. Espera a tener más confluencias.`);
+  if(C && C.n>=2 && C.r<0) add("mal",`Tus trades C (sin todo lo obligatorio) suman ${fmtR(C.r)} en ${C.n} operaciones. Espera a tener más confluencias.`);
   if(A && A.n>=2 && A.r>0) add("bien",`Los trades A te funcionan: ${A.wr}% de acierto y ${fmtR(A.r)}.`);
   const sinCheck = ts.filter(t=>!disciplinado(t));
   if(sinCheck.length>=2 && sum(sinCheck.map(t=>+t.r||0))<0) add("mal",`Cuando no cumples la checklist de gestión pierdes ${fmtR(sum(sinCheck.map(t=>+t.r||0)))} (${sinCheck.length} trades).`);
@@ -377,6 +395,10 @@ function analisisTrades(ts){
   if(set.length && set[0].r>0) add("bien",`Tu mejor setup es ${set[0].k}: ${set[0].wr}% de acierto, ${fmtR(set[0].r)}.`);
   const err = grupo(ts,t=>t.errores).sort((a,b)=>b.n-a.n);
   if(err.length) add("mal",`Error más repetido: "${err[0].k}" (${err[0].n} veces, ${fmtR(err[0].r)}).`);
+  const fuera=ts.filter(t=>["Fuera de sesión","10:30 o más tarde"].includes(openDe(t)));
+  if(fuera.length>=2) add(sum(fuera.map(t=>+t.r||0))<0?"mal":"info",`${fuera.length} trades fuera de la ventana buena (9:30-10:30 NY): ${fmtR(sum(fuera.map(t=>+t.r||0)))}.`);
+  const op=grupo(ts.filter(t=>openDe(t).endsWith("NY")),openDe).filter(x=>x.n>=3).sort((a,b)=>b.r-a.r);
+  if(op.length>1) add("bien",`Tu mejor open es el de las ${op[0].k}: ${op[0].wr}% de acierto, ${fmtR(op[0].r)}.`);
   const porDia = grupo(ts,t=>t.fecha.slice(0,10));
   const muchos = porDia.filter(d=>d.n>=3), pocos = porDia.filter(d=>d.n<3);
   if(muchos.length>=2 && pocos.length && muchos.reduce((a,d)=>a+d.r,0)/muchos.length < pocos.reduce((a,d)=>a+d.r,0)/pocos.length)
@@ -388,13 +410,14 @@ function analisisTrades(ts){
 const dia = id => S.dias[id] || {id, h:{}, nota:""};
 const hecho = (hb, v) => hb.tipo=="num" ? +v >= +hb.objetivo : v===true;
 /* hábitos automáticos: se marcan solos con el journal. undefined = ese día no aplica (no operaste ni marcaste "hoy no opero") */
-const REGLAS_AUTO = {reglas:"Respeté mis reglas de trading", limite:"No operé tras llegar al límite diario", calidad:"No hice trades C"};
+const REGLAS_AUTO = {reglas:"Respeté mis reglas de trading", limite:"No operé tras llegar al límite diario", calidad:"No hice trades C", plan:"Hice el plan del día antes de operar"};
 function tradesTrasLimite(id){ let acc=0, n=0; for(const t of tradesDia(id)){ if(acc <= -Math.abs(S.cfg.riesgo.limite)) n++; acc+=+t.r||0; } return n; }
 function autoVal(regla, id){
-  const ts=tradesDia(id), no=dia(id).noOpero;
+  const ts=tradesDia(id), no=dia(id).noOpero, plan=dia(id).plan;
+  if(regla=="plan") return ts.length ? !!plan && plan.creado <= (ts[0].creado||new Date(ts[0].fecha).toISOString()) : plan ? true : undefined;
   if(!ts.length) return no ? true : undefined;
   if(regla=="limite") return tradesTrasLimite(id)==0;
-  if(regla=="calidad") return ts.every(t=>nota(t.conf)!="C");
+  if(regla=="calidad") return ts.every(t=>nota(t)!="C");
   return ts.every(disciplinado) && tradesTrasLimite(id)==0;
 }
 const valH = (h,id) => h.tipo=="auto" ? autoVal(h.regla,id) : dia(id).h[h.id];
@@ -468,11 +491,61 @@ function journal(){
     ${subtabs(V.jsub,[["resumen","Resumen"],["trades","Trades"],["semana","Semana"],["cal","Calendario"],["stats","Estadísticas"],["calc","Calculadora"]],"jsub")}
     ${({resumen:jResumen,trades:jTrades,semana:jSemana,cal:jCal,stats:jStats,calc:jCalc})[V.jsub]()}`;
 }
+/* ---------- horario de la estrategia (NY AM 9:30-11:00 NY) ---------- */
+function nyAhora(d=new Date()){ const p=Object.fromEntries(new Intl.DateTimeFormat("en-US",{weekday:"short",hour:"numeric",minute:"numeric",second:"numeric",hourCycle:"h23",timeZone:"America/New_York"}).formatToParts(d).map(x=>[x.type,x.value])); return {m:+p.hour*60+ +p.minute, s:+p.second, wd:p.weekday}; }
+// pasa una hora de NY (en minutos) a tu hora local, para mostrar 15:30 en vez de 9:30
+function local(nyM){ const d=new Date(), n=nyAhora(d), off=((d.getHours()*60+d.getMinutes())-n.m+1440*2)%1440, t=(nyM+off)%1440; return `${String(Math.floor(t/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}`; }
+const OPENS=[570,585,600,615]; // 9:30, 9:45, 10:00, 10:15 NY
+function sesion(){
+  const {m,s,wd}=nyAhora(), plan=dia(hoy()).plan||{};
+  if(["Sat","Sun"].includes(wd)) return {t:"off",txt:"Fin de semana: mercado cerrado."};
+  if(plan.noticias=="FOMC") return {t:"no",txt:"Hoy hay FOMC: no se opera."};
+  if(plan.noticias=="Bank holiday") return {t:"off",txt:"Bank holiday: mercado cerrado."};
+  if(plan.horaNoticia){ const [h,mm]=plan.horaNoticia.split(":").map(Number), ahora=new Date(), dif=(h*60+mm)-(ahora.getHours()*60+ahora.getMinutes());
+    if(dif>=0 && dif<=5) return {t:"no",txt:`Noticia a las ${plan.horaNoticia}: no entres antes, espera a ver la reacción.`}; }
+  if(m<555) return {t:"off",txt:`La sesión NY AM abre a las ${local(570)}. Conéctate a las ${local(555)} para el análisis.`};
+  if(m<570) return {t:"prep",txt:`Hora del análisis: bias (D/4h/1h), DOL y key levels. Abre a las ${local(570)}.`};
+  if([582,583,584,597,598,599,613,614].includes(m)){ const nx=OPENS.find(o=>o>m); return {t:"no",txt:`Justo antes del open de las ${local(nx)}: no entres ahora.`}; }
+  if(m<630){ const nx=OPENS.find(o=>o>m), falta=nx?(nx-m)*60-s:0;
+    const extra=m<585?"Judas Swing: manipulación en la apertura hacia un key level.":m>=600&&m<615?"Open de las 10: el que mejor funciona (reversión de las 10).":"Continuación o Mech Model si el DOL está claro.";
+    return {t:"ok",txt:`Sesión abierta. ${nx?`Próximo open: ${local(nx)} (en ${Math.floor(falta/60)}:${String(falta%60).padStart(2,"0")}). `:""}${extra}`}; }
+  if(m<660) return {t:"late",txt:"Ya es tarde (después de las 10:30 NY). Solo si es muy claro."};
+  return {t:"off",txt:`Sesión terminada. Mañana abre a las ${local(570)}.`};
+}
+const sesionHTML = () => { const x=sesion(); return `<i class="dot ${x.t}"></i><span>${esc(x.txt)}</span>`; };
+// a qué open de 15m pertenece un trade (según la hora de NY)
+function openDe(t){ const m=nyAhora(new Date(t.fecha)).m; if(m<570||m>=660) return "Fuera de sesión"; if(m>=630) return "10:30 o más tarde"; const o=OPENS.filter(x=>x<=m).pop(); return `${Math.floor(o/60)}:${String(o%60).padStart(2,"0")} NY`; }
+
+/* ---------- plan del día ---------- */
+function planCard(){
+  let p=dia(hoy()).plan;
+  if(p && !V.editPlan) return `<div class="card plan"><div class="row"><h2 style="margin:0">Plan del día</h2><div style="flex:1"></div><button class="btn" onclick="V.editPlan=true;render()">Editar</button></div>
+    <div class="plan-sum"><span class="chip">${esc(p.bias)}</span>${p.noticias&&p.noticias!="Sin noticias"?`<span class="chip">${esc(p.noticias)}${p.horaNoticia?" · "+esc(p.horaNoticia):""}</span>`:""}
+      ${p.dol?`<span><b>DOL:</b> ${esc(p.dol)}</span>`:""}${p.niveles?`<span><b>Key levels:</b> ${esc(p.niveles)}</span>`:""}</div>
+    ${p.condiciones?`<p class="small mut" style="margin:8px 0 0">${esc(p.condiciones)}</p>`:""}
+    ${p.bias=="Sin bias claro"?`<p class="small neg" style="margin:8px 0 0">Sin bias claro: lo normal es no operar.</p>`:""}</div>`;
+  p ||= {};
+  const op=(a,v)=>a.map(o=>`<option ${o==v?"selected":""}>${o}</option>`).join("");
+  return `<form class="card plan" onsubmit="event.preventDefault();guardarPlan(this)"><h2 style="margin-top:0">Plan del día</h2>
+    <p class="mut small" style="margin-top:-6px">Antes de las ${local(570)}: mira Diario, 4h y 1h sin marcar nada. ¿Sube o baja? ¿Qué FVGs respeta y cuáles invalida? ¿Dónde están los key levels?</p>
+    <div class="plan-grid"><label class="f">Bias<select name="bias">${op(["Alcista","Bajista","Sin bias claro"],p.bias)}</select></label>
+      <label class="f">Noticias (USD)<select name="noticias">${op(["Sin noticias","Noticia USD","NFP","FOMC","Bank holiday"],p.noticias)}</select></label>
+      <label class="f">Hora noticia (tu hora)<input type="time" name="horaNoticia" value="${esc(p.horaNoticia||"")}"></label>
+      <label class="f">DOL (objetivo)<input type="text" name="dol" value="${esc(p.dol||"")}" placeholder="PDH, BSL, EQH, NDOG…"></label>
+      <label class="f" style="grid-column:span 2">Key levels<input type="text" name="niveles" value="${esc(p.niveles||"")}" placeholder="FVG 1h 21.450, bajo 4h…"></label></div>
+    <label class="f">Condiciones (si respeta X… / si invierte Y…)<input type="text" name="condiciones" value="${esc(p.condiciones||"")}"></label>
+    <div class="row"><button class="btn pri">Guardar plan</button>${V.editPlan?`<button type="button" class="btn" onclick="V.editPlan=false;render()">Cancelar</button>`:""}</div></form>`;
+}
+async function guardarPlan(f){ const d=structuredClone(dia(hoy())); d.plan={bias:f.bias.value,noticias:f.noticias.value,horaNoticia:f.horaNoticia.value,dol:f.dol.value.trim(),niveles:f.niveles.value.trim(),condiciones:f.condiciones.value.trim(),creado:d.plan?.creado||new Date().toISOString()};
+  if(d.plan.noticias=="FOMC" && !tradesDia(hoy()).length && !d.noOpero) d.noOpero={motivo:"FOMC",texto:"Día de FOMC: no se opera."};
+  S.dias[d.id]=d; V.editPlan=false; render(); await guardarDia(d); }
+
 /* ---------- reglas de riesgo ---------- */
 const tradesDia = id => S.trades.filter(t=>t.fecha.slice(0,10)==id).sort((a,b)=>(a.creado||a.fecha)<(b.creado||b.fecha)?-1:1);
 function estadoHoy(){
   const ts=tradesDia(hoy()), r=sum(ts.map(t=>+t.r||0)), R=S.cfg.riesgo;
   if(ts.length && r <= -Math.abs(R.limite)) return {tipo:"stop", r};
+  if(R.maxTrades && ts.length >= R.maxTrades) return {tipo:"max", n:ts.length};
   let seguidas=0; for(let i=ts.length-1;i>=0 && +ts[i].r<0;i--) seguidas++;
   if(seguidas>=R.perdidas){
     const ult=ts[ts.length-1], desde=Math.max(new Date(ult.fecha), new Date(ult.creado||0));
@@ -510,14 +583,16 @@ async function quitarNoOpero(){ const d=structuredClone(dia(hoy())); delete d.no
 function preTrade(){
   const e=estadoHoy(), R=S.cfg.riesgo, no=dia(hoy()).noOpero;
   if(no) return noOperoCard(no);
+  if(e.tipo=="max") return `<div class="card stop"><h2>Hoy ya está.</h2><p>Has hecho <b>${e.n} trade${e.n>1?"s":""}</b> y tu máximo es ${R.maxTrades}. Un trade al día, dos como mucho: no fuerces.</p></div>`;
   if(e.tipo=="stop") return `<div class="card stop"><h2>Hoy se acabó.</h2><p>Llevas <b>${fmtR(e.r)}</b> y tu límite diario es -${Math.abs(R.limite)}R. Cierra la plataforma: mañana el mercado sigue ahí.</p></div>`;
   const g=nota(V.pre), n=V.pre.length, tot=S.cfg.confluencias.length;
   if(e.tipo=="cool") setTimeout(()=>cuentaAtras(e.fin));
   return `<div class="card"><h2 style="margin-top:0">Pre-trade</h2><p class="mut small" style="margin-top:-6px">Toca las confluencias que ves ahora mismo.</p>
     ${e.tipo=="cool"?`<div class="cool"><span class="cd" id="cd">${R.cooldown}:00</span><span>${e.seguidas} pérdidas seguidas. Respira, levántate y vuelve cuando acabe la cuenta atrás.</span></div>`:""}
-    <div class="tiles">${S.cfg.confluencias.map((c,i)=>`<button type="button" class="tile ${V.pre.includes(c)?"on":""}" onclick="togglePre(${i},this)"><span class="tick">${ico("ok")}</span>${esc(c)}</button>`).join("")}</div>
+    <div class="ses" id="ses">${sesionHTML()}</div>
+    <div class="tiles">${S.cfg.confluencias.map((c,i)=>`<button type="button" class="tile ${V.pre.includes(c)?"on":""}" onclick="togglePre(${i},this)"><span class="tick">${ico("ok")}</span><span>${esc(c)}${obligatorias().includes(c)?"":'<em class="extra">extra</em>'}</span></button>`).join("")}</div>
     <div class="prog"><div class="bar"><i id="preBar" style="width:${tot?100*n/tot:0}%"></i></div><span id="preN">${n}/${tot}</span></div>
-    <div class="big-grade ${g}" id="preG"><span class="grade ${g}">${g}</span><span class="small">${notaTxt[g]}</span></div>
+    <div class="big-grade ${g}" id="preG"><span class="grade ${g}">${g}</span><span class="small">${esc(notaMsg(V.pre))}</span></div>
     <div class="row" style="margin-top:14px"><button class="btn pri" ${e.tipo=="cool"?"disabled":""} onclick="formTrade({conf:[...V.pre]})">${e.tipo=="cool"?"Espera a que acabe la pausa":"Registrar trade"}</button>
       ${tradesDia(hoy()).length?"":`<button class="btn" onclick="formNoOpero()">Hoy no opero</button>`}</div></div>`;
 }
@@ -525,7 +600,7 @@ function jResumen(){
   const ult=[...S.trades].sort((a,b)=>a.fecha<b.fecha?1:-1).slice(0,5);
   const hace30=new Date(Date.now()-30*864e5).toISOString().slice(0,10);
   const mejorar=analisisTrades(S.trades.filter(t=>t.fecha>=hace30)).filter(i=>i.tipo=="mal").slice(0,3);
-  return `<div class="two" style="margin-top:16px">${preTrade()}
+  return `<div style="margin-top:16px">${planCard()}</div><div class="two" style="margin-top:16px">${preTrade()}
     <div class="card"><h2 style="margin-top:0">Cosas a mejorar</h2>${lista(mejorar,"Nada que destacar por ahora (hace falta un mínimo de 3 trades en los últimos 30 días).")}</div>
   </div>
   <h2>Últimos trades</h2>${tablaTrades(ult)}`;
@@ -536,10 +611,11 @@ function togglePre(i,el){
   el.classList.toggle("on");
   const g=nota(V.pre), box=$("#preG");
   $("#preBar").style.width=100*V.pre.length/tot+"%"; $("#preN").textContent=`${V.pre.length}/${tot}`;
-  if(!box.classList.contains(g)){ box.className="big-grade "+g; box.innerHTML=`<span class="grade ${g} pop">${g}</span><span class="small">${notaTxt[g]}</span>`; }
+  if(!box.classList.contains(g)) box.innerHTML=`<span class="grade ${g} pop">${g}</span><span class="small"></span>`;
+  box.className="big-grade "+g; box.querySelector(".small").textContent=notaMsg(V.pre);
 }
 const mini = ts => ts.length ? `<table>${ts.map(t=>`<tr class="click" onclick="formTrade(S.trades.find(x=>x.id=='${t.id}'))">
-  <td>${esc(new Date(t.fecha).toLocaleDateString("es-ES",{weekday:"short",day:"numeric"}))}</td><td>${esc(t.setup)}</td><td><span class="grade ${nota(t.conf)}">${nota(t.conf)}</span></td>
+  <td>${esc(new Date(t.fecha).toLocaleDateString("es-ES",{weekday:"short",day:"numeric"}))}</td><td>${esc(t.setup)}</td><td><span class="grade ${nota(t)}">${nota(t)}</span></td>
   <td style="text-align:right" class="${cls(+t.r)}">${fmtR(+t.r||0)}</td></tr>`).join("")}</table>` : `<p class="mut small">Ninguno esta semana.</p>`;
 function moverJMes(n){ const d=new Date(V.jmes+"-15"); d.setMonth(d.getMonth()+n); V.jmes=d.toISOString().slice(0,7); render(); }
 function jCal(){
@@ -623,11 +699,11 @@ function tablaTrades(ts){
     ${ts.map(t=>`<tr class="click" onclick="formTrade(S.trades.find(x=>x.id=='${t.id}'))">
       <td>${esc(new Date(t.fecha).toLocaleString("es-ES",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}))}${t.img?" "+ico("img","ic mut"):""}</td>
       <td>${esc(t.par)}</td><td>${ico(t.dir=="Corto"?"down":"up")} ${esc(t.dir)}</td><td>${esc(t.setup)}</td><td>${esc(t.sesion)}</td>
-      <td><span class="grade ${nota(t.conf)}">${nota(t.conf)}</span></td><td style="text-align:right" class="${cls(+t.r)}">${fmtR(+t.r||0)}</td></tr>`).join("")}</table>`;
+      <td><span class="grade ${nota(t)}">${nota(t)}</span></td><td style="text-align:right" class="${cls(+t.r)}">${fmtR(+t.r||0)}</td></tr>`).join("")}</table>`;
 }
 function jTrades(){
   const f=V.filtro, sel=(k,ops)=>`<select onchange="V.filtro.${k}=this.value;render()"><option value="">${{par:"Todos los pares",setup:"Todos los setups",sesion:"Todas las sesiones",nota:"Todas las notas",res:"Todos"}[k]}</option>${ops.map(o=>`<option ${f[k]==o?"selected":""}>${esc(o)}</option>`).join("")}</select>`;
-  const ts=S.trades.filter(t=>(!f.par||t.par==f.par)&&(!f.setup||t.setup==f.setup)&&(!f.sesion||t.sesion==f.sesion)&&(!f.nota||nota(t.conf)==f.nota)&&(!f.res||(f.res=="Ganadores"?+t.r>0:+t.r<=0))).sort((a,b)=>a.fecha<b.fecha?1:-1);
+  const ts=S.trades.filter(t=>(!f.par||t.par==f.par)&&(!f.setup||t.setup==f.setup)&&(!f.sesion||t.sesion==f.sesion)&&(!f.nota||nota(t)==f.nota)&&(!f.res||(f.res=="Ganadores"?+t.r>0:+t.r<=0))).sort((a,b)=>a.fecha<b.fecha?1:-1);
   return `<div class="row" style="margin:16px 0"><div style="flex:1"></div><button class="btn pri" onclick="formTrade({})">+ Nuevo trade</button></div>
     <div class="grid" style="margin-bottom:14px">${sel("par",S.cfg.pares)}${sel("setup",S.cfg.setups)}${sel("sesion",S.cfg.sesiones)}${sel("nota",["A","B","C"])}${sel("res",["Ganadores","Perdedores"])}</div>
     <p class="mut small">${ts.length} trade(s) · ${fmtR(sum(ts.map(t=>+t.r||0)))}</p>${tablaTrades(ts)}`;
@@ -655,9 +731,9 @@ function jStats(){
       ${kpi("Disciplina",ts.length?Math.round(100*ts.filter(disciplinado).length/ts.length)+"%":"–")}</div>
     <h2>Curva de equity</h2><div class="card">${curva(ts)}</div>
     <h2>Análisis</h2>${lista(analisisTrades(ts),"Registra al menos 3 trades para ver el análisis.")}
-    <h2>Desglose</h2><div class="two">${tablaGrupo("Por nota",grupo(ts,t=>nota(t.conf)))}${tablaGrupo("Por setup",grupo(ts,t=>t.setup))}
+    <h2>Desglose</h2><div class="two">${tablaGrupo("Por nota",grupo(ts,t=>nota(t)))}${tablaGrupo("Por setup",grupo(ts,t=>t.setup))}
       ${tablaGrupo("Por sesión",grupo(ts,t=>t.sesion))}${tablaGrupo("Por día",grupo(ts,t=>dias[new Date(t.fecha).getDay()]))}
-      ${tablaGrupo("Por par",grupo(ts,t=>t.par))}${tablaGrupo("Por confluencia",grupo(ts,t=>t.conf))}</div>`;
+      ${tablaGrupo("Por open de 15m",grupo(ts,openDe))}${tablaGrupo("Por par",grupo(ts,t=>t.par))}${tablaGrupo("Por confluencia",grupo(ts,t=>t.conf))}</div>`;
 }
 
 function formTrade(t){
@@ -672,7 +748,7 @@ function formTrade(t){
       <label class="f">Resultado (en R)<input type="number" step="0.01" name="r" value="${esc(t.r)}" placeholder="Ej: 2 o -1" required></label>
       <label class="f">Par<select name="par">${opts(c.pares,t.par)}</select></label>
       <label class="f">Dirección<select name="dir">${opts(["Largo","Corto"],t.dir)}</select></label>
-      <label class="f">Setup<select name="setup">${opts(c.setups,t.setup)}</select></label>
+      <label class="f">Modelo de entrada<select name="setup">${opts(c.setups,t.setup)}</select></label>
       <label class="f">Sesión<select name="sesion">${opts(c.sesiones,t.sesion)}</select></label></div>
     <b class="small">Confluencias</b>${tiles("conf",c.confluencias,t.conf)}
     <b class="small" style="display:block;margin-top:12px">Checklist de gestión</b>${tiles("post",c.checklistPost,t.post)}
@@ -690,7 +766,7 @@ document.addEventListener("keydown",e=>{ if(e.key=="Escape") cerrar(); });
 function cerrar(){ $("#modal").innerHTML=""; }
 async function guardarTrade(id){
   const f=$("#ft"), all=n=>[...f.querySelectorAll(`[name=${n}]:checked`)].map(x=>x.value);
-  const t={id:id||undefined,fecha:f.fecha.value,r:+f.r.value,par:f.par.value,dir:f.dir.value,setup:f.setup.value,sesion:f.sesion.value,conf:all("conf"),post:all("post"),errores:all("errores"),desc:f.desc.value,img:f.img.value,creado:S.trades.find(x=>x.id==id)?.creado||new Date().toISOString()};
+  const t={id:id||undefined,fecha:f.fecha.value,r:+f.r.value,par:f.par.value,dir:f.dir.value,setup:f.setup.value,sesion:f.sesion.value,conf:all("conf"),post:all("post"),errores:all("errores"),desc:f.desc.value,img:f.img.value,nota:notaConf(all("conf")),creado:S.trades.find(x=>x.id==id)?.creado||new Date().toISOString()};
   const g=await guardar("trades",t); S.trades=S.trades.filter(x=>x.id!=g.id).concat(g); V.pre=[]; cerrar(); render();
 }
 async function borrarTrade(id){ if(!confirm("¿Borrar este trade?")) return; await api("/api/trades/"+id,"DELETE"); S.trades=S.trades.filter(x=>x.id!=id); cerrar(); render(); }
@@ -779,6 +855,7 @@ function zonasHTML(){ return ZONAS.map(([n,tz,c])=>{const o=abierto(tz); return 
 function tick(){
   for(const id of ["zones","zonesHome","zonesBig"]){ const el=document.getElementById(id); if(el) el.innerHTML=zonasHTML(); }
   const bt=$("#bigT"); if(bt){ const d=new Date(); bt.innerHTML=`${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}<small>${String(d.getSeconds()).padStart(2,"0")}</small>`; }
+  const se=$("#ses"); if(se) se.innerHTML=sesionHTML();
   const ct=$("#cronoT"); if(ct){ const t=Math.floor(cronoMs()/1e3); ct.textContent=`${Math.floor(t/3600)}:${String(Math.floor(t/60)%60).padStart(2,"0")}:${String(t%60).padStart(2,"0")}`; }
   const ft=$("#focusT"), f=V.focus;
   if(f && !f.pausa && f.fin<=Date.now()){ V.focus=null; aviso(); if(V.sec=="reloj") render(); return; }
@@ -935,7 +1012,7 @@ addEventListener("keydown",e=>{ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==
 function buscar(q){
   q=q.trim().toLowerCase(); const el=$("#res"); if(q.length<2) return el.innerHTML=`<p class="mut small">Escribe al menos 2 letras.</p>`;
   const has=(...xs)=>xs.flat().filter(Boolean).join(" ").toLowerCase().includes(q);
-  const tr=S.trades.filter(t=>has(t.par,t.setup,t.sesion,t.dir,t.desc,t.errores,t.conf,"nota "+nota(t.conf))).sort((a,b)=>a.fecha<b.fecha?1:-1).slice(0,8);
+  const tr=S.trades.filter(t=>has(t.par,t.setup,t.sesion,t.dir,t.desc,t.errores,t.conf,"nota "+nota(t))).sort((a,b)=>a.fecha<b.fecha?1:-1).slice(0,8);
   const no=S.notas.filter(n=>has(n.texto)).slice(0,6), ta=S.tareas.filter(t=>has(t.texto)).slice(0,6);
   const sec=(t,items)=>items.length?`<h3>${t}</h3>${items.join("")}`:"";
   el.innerHTML = (tr.length+no.length+ta.length) ? sec("Trades",tr.map(t=>`<button class="hit" onclick="cerrar();formTrade(S.trades.find(x=>x.id=='${t.id}'))"><span>${esc(new Date(t.fecha).toLocaleDateString("es-ES",{day:"numeric",month:"short"}))} · ${esc(t.setup)} · ${esc(t.sesion)}${t.desc?`<small>${esc(t.desc.slice(0,90))}</small>`:""}</span><b class="${cls(+t.r)}">${fmtR(+t.r||0)}</b></button>`))
@@ -949,7 +1026,8 @@ function ajustes(){
   const portadas=[["homeJournal","Inicio · lado Journal"],["homeHabitos","Inicio · lado Hábitos"]], R=S.cfg.riesgo;
   const num=(k,t,u)=>`<label class="f">${t}<div class="row" style="flex-wrap:nowrap"><input type="number" step="any" min="0" value="${esc(R[k])}" onchange="S.cfg.riesgo.${k}=Math.abs(+this.value);saveCfg()"><span class="mut">${u}</span></div></label>`;
   return `<div class="cover"></div><h1>Configuración</h1><p class="mut">Todo se guarda solo al momento.</p>
-    <div class="two">${listas.map(([k,t])=>`<div class="card"><b>${t}</b><div class="chips" style="margin:10px 0">${S.cfg[k].map((x,i)=>`<span class="chip">${esc(x)}<button title="Quitar" onclick="quitar('${k}',${i})">×</button></span>`).join("")}</div>
+    <div class="two">${listas.map(([k,t])=>`<div class="card"><b>${t}</b><div class="chips" style="margin:10px 0">${S.cfg[k].map((x,i)=>`<span class="chip ${k=="confluencias"&&obligatorias().includes(x)?"ob":""}">${k=="confluencias"?`<button class="obl" title="Marcar u quitar como obligatoria" onclick="toggleObl(${i})">${obligatorias().includes(x)?"obligatoria":"extra"}</button>`:""}${esc(x)}<button title="Quitar" onclick="quitar('${k}',${i})">×</button></span>`).join("")}</div>
+      ${k=="confluencias"?`<p class="mut small" style="margin:0 0 8px">Pulsa "obligatoria/extra" para cambiarla. Si falta una obligatoria, la nota es C.</p>`:""}
       <form class="row" onsubmit="event.preventDefault();anadir('${k}',this.v)"><input type="text" name="v" placeholder="Añadir…" style="flex:1"><button class="btn">Añadir</button></form></div>`).join("")}</div>
     <h2>Hábitos</h2><div class="card">${S.cfg.habitos.map((h,i)=>`<div class="habit">
         <input type="text" value="${esc(h.nombre)}" onchange="editHab(${i},'nombre',this.value)" style="flex:1">
@@ -959,7 +1037,7 @@ function ajustes(){
           <input type="text" value="${esc(h.unidad||"")}" placeholder="unidad" onchange="editHab(${i},'unidad',this.value)" style="width:80px">`:""}
         <button class="btn del" onclick="quitar('habitos',${i})">×</button></div>`).join("")}
       <button class="btn" style="margin-top:10px" onclick="S.cfg.habitos.push({id:'h'+Date.now(),nombre:'Nuevo hábito',tipo:'si',objetivo:1,unidad:''});saveCfg();render()">+ Añadir hábito</button></div>
-    <h2>Reglas de riesgo</h2><div class="card"><div class="grid">${num("limite","Límite de pérdida diario","R")}${num("perdidas","Pausa tras pérdidas seguidas","pérdidas")}${num("cooldown","Duración de la pausa","min")}</div>
+    <h2>Reglas de riesgo</h2><div class="card"><div class="grid">${num("limite","Límite de pérdida diario","R")}${num("perdidas","Pausa tras pérdidas seguidas","pérdidas")}${num("cooldown","Duración de la pausa","min")}${num("maxTrades","Máximo de trades al día","trades")}</div>
       <p class="mut small" style="margin:0">Al llegar al límite, el Journal te dice que hoy se acabó. Tras las pérdidas seguidas, el pre-trade se bloquea durante la pausa.</p></div>
     <h2>Frases</h2><div class="card">${[["inicio","Inicio"],["journal","Journal"],["habitos","Hábitos"],["tareas","Tareas"],["objetivos","Objetivos"],["finanzas","Finanzas"],["muro","Muro"]].map(([k,t])=>`<label class="f">${t}<input type="text" value="${esc(S.cfg.frases[k])}" onchange="guardarFrase('${k}',this.value)"></label>`).join("")}
       <p class="mut small" style="margin:0">También puedes hacer clic en la frase directamente para cambiarla.</p></div>
@@ -974,11 +1052,67 @@ function ajustes(){
 }
 async function copiaAhora(b){ b.disabled=true; await saveCfg(); try{ const r=await api("/api/copia","POST",{}); $("#copiaInfo").textContent="Guardada en "+r.ruta; }catch(e){ $("#copiaInfo").textContent="No se pudo: revisa que la carpeta exista."; } b.disabled=false; }
 async function infoCopia(){ try{ const r=await (await fetch("/api/copia")).json(); const el=$("#copiaInfo"); if(el&&!el.textContent) el.textContent=r.ultima?"Última copia: "+new Date(r.ultima*1000).toLocaleString("es-ES",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"Aún no hay copias."; }catch(e){} }
+function toggleObl(i){ const c=S.cfg.confluencias[i], o=S.cfg.obligatorias||[]; S.cfg.obligatorias = o.includes(c) ? o.filter(x=>x!=c) : [...o,c]; saveCfg(); render(); }
 function anadir(k,inp){ const v=inp.value.trim(); if(v && !S.cfg[k].includes(v)){ S.cfg[k].push(v); saveCfg(); render(); } }
 function quitar(k,i){ if(k=="habitos" && !confirm(`¿Quitar el hábito "${S.cfg.habitos[i].nombre}"?`)) return; S.cfg[k].splice(i,1); saveCfg(); render(); }
 function editHab(i,k,v){ S.cfg.habitos[i][k]=v; if(k=="tipo"&&v=="auto"&&!S.cfg.habitos[i].regla) S.cfg.habitos[i].regla="reglas"; saveCfg(); if(k=="tipo") render(); }
 async function portada(k,file){ if(!file) return; S.cfg.portadas[k]=await subirImg(file); saveCfg(); render(); }
 function exportar(){ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify({trades:S.trades,dias:Object.values(S.dias),config:S.cfg},null,2)],{type:"application/json"})); a.download=`copia-${hoy()}.json`; a.click(); }
+
+/* ---------- estrategia del bootcamp: se aplica una vez, sin borrar lo que añadiste tú ---------- */
+const VIEJOS={confluencias:["SMT","Key level / FVG HTF","IFVG","FVG"],setups:["IFVG","FVG","SMT"],checklistPost:["Respeté el stop","Seguí mi plan","Riesgo dentro del límite"]};
+const BOOT={obligatorias:["Bias HTF a favor (D/4h/1h)","DOL marcado","Key level tocado","IFVG en la manipulation leg","En equilibrium (discount/premium)","True manipulation NQ/ES","SL limpio (sin EQH/EQL ni LRL)"],
+  extras:["SMT","Sponsorship (1.er FVG tras key level)","Liquidez clara en el TP"],
+  setups:["Judas Swing","Continuación","Mech Model","Reversión de las 10"],
+  checklistPost:["SL en la mecha de la manipulación","RR mínimo 1:1","BE al tocar condición u objetivo","Riesgo dentro del límite"],
+  errores:["Entré sin IFVG","Entré justo antes de un open","Entré tarde (después de 10:30 NY)","Operé contra la HTF","Entré con noticia","Forcé para pasar la cuenta"]};
+const NOTA_BOOT=`Estrategia del bootcamp (Xavi Ruyra)
+HORARIO: solo NY AM, 15:30-17:00 (España). Conéctate a las 15:15 para el análisis. Asia no. Londres solo con experiencia.
+NOTICIAS (forexfactory, USD): FOMC no se opera. NFP y lunes sin noticias, con cuidado. Nunca entrar 3-5 min antes de una noticia.
+
+ANTES DE ABRIR: Diario, 4h y 1h sin marcar nada. ¿Sube o baja? ¿Qué FVGs respeta y cuáles invalida? ¿Dónde están los key levels? Marca el DOL (BSL/SSL, EQH/EQL, PDH/PDL, NDOG/NWOG, LRL). Casi nunca contra la HTF.
+
+CONCEPTOS
+- FVG: se respeta si el cuerpo no cierra al otro lado (la mecha no cuenta).
+- IFVG: confirmación obligatoria. De 30s a 5m, nunca de 15m. Se invierte con fuerza en 3-4 velas.
+- Key level: FVG de 15m/1h/4h (nunca 5m), sobre todo el alto/bajo dentro. También NDOG/NWOG.
+- Equilibrium: compras en discount, ventas en premium.
+- Manipulation leg: entra con el IFVG de la TF más alta dentro del tramo (hasta 5m).
+- AMD/PO3 en cada open de 15m (9:30, 9:45, 10:00, 10:15 NY). La de las 10:00 es la mejor.
+- True manipulation obligatoria: NQ y ES con motivo para girar. SMT opcional.
+- Sponsorship: el primer FVG tras tocar un key level es más fiable.
+
+MODELOS
+- Judas Swing (9:30-9:45): manipulación en la apertura hacia un key level. IFVG de TF baja.
+- Continuación (9:30-10:15): retroceso a FVG 5m/15m en equilibrium. IFVG de la TF más alta.
+- Mech Model: tras key level, ir a por un FVG sin tocar cercano (TP = ese FVG).
+- Reversión de las 10: 9:30 y 9:45 fallan; a las 10 manipula a un key level y gira.
+
+NO ENTRAR
+- Justo antes de un open: 9:29, 9:42-44, 9:57-59, 10:13-14 NY.
+- Con key level, FVG sin tocar, EQH/EQL o LRL dentro del SL.
+- Primer IFVG tras un movimiento sin retrocesos.
+- Sin key level tocado o sin true manipulation.
+- Contra un NDOG/NWOG sin tocar. Tarde (10:30-11:00 NY).
+
+SALIDAS Y RIESGO
+- RR mínimo 1:1 (1:1,5 en pruebas de fondeo, máx. 1:2).
+- SL en la mecha de la manipulación. TP en zona de conflicto (liquidez, key level o primera condición).
+- Si el objetivo queda a menos de 1:1: TP en 1:1 y BE al tocar objetivo. BE al tocar condición.
+- Un trade al día (dos como mucho). Sin setup claro, no se opera. No forzar para pasar la cuenta.`;
+async function aplicarBootcamp(){
+  const c=S.cfg, propios=k=>c[k].filter(x=>!(VIEJOS[k]||[]).includes(x));
+  c.confluencias=[...new Set([...BOOT.obligatorias,...BOOT.extras,...propios("confluencias")])];
+  c.obligatorias=[...BOOT.obligatorias];
+  c.setups=[...new Set([...BOOT.setups,...propios("setups")])];
+  c.checklistPost=[...new Set([...BOOT.checklistPost,...propios("checklistPost")])];
+  c.errores=[...new Set([...c.errores,...BOOT.errores])];
+  c.sesiones=[...new Set(["Nueva York AM",...c.sesiones])];
+  c.riesgo.maxTrades ??= 2;
+  if(!c.habitos.some(h=>h.regla=="plan")) c.habitos.push({id:"auto-plan",nombre:"Hice el plan del día antes de operar",tipo:"auto",regla:"plan"});
+  c.bootcamp=true; await saveCfg();
+  if(!S.notas.some(n=>(n.texto||"").startsWith("Estrategia del bootcamp"))) S.notas.push(await guardar("notas",{texto:NOTA_BOOT,mod:new Date().toISOString()}));
+}
 
 /* ---------- arranque ---------- */
 (async()=>{
@@ -987,6 +1121,7 @@ function exportar(){ const a=document.createElement("a"); a.href=URL.createObjec
   S.trades=t.trades; S.notas=t.notas||[]; for(const k of ["tareas","objetivos","finanzas","muro"]) S[k]=t[k]||[]; t.dias.forEach(d=>S.dias[d.id]=d);
   S.cfg={...DEF,...(t.config[0]||{})}; S.cfg.portadas = {...DEF.portadas, ...S.cfg.portadas}; // si quitas una foto vuelve la de por defecto
   S.cfg.frases = {...DEF.frases, ...S.cfg.frases}; S.cfg.riesgo = {...DEF.riesgo, ...S.cfg.riesgo}; S.cfg.calc = {...DEF.calc, ...S.cfg.calc};
+  if(!S.cfg.bootcamp) await aplicarBootcamp();
   if(!S.cfg.autoInicial){ S.cfg.autoInicial=true; if(!S.cfg.habitos.some(h=>h.tipo=="auto")) S.cfg.habitos.push({id:"auto1",nombre:"Respeté mis reglas de trading",tipo:"auto",regla:"reglas"}); saveCfg(); }
   render();
 })();

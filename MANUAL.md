@@ -26,16 +26,23 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 ## Journal
 
 ### Resumen
+- **Plan del día** (arriba): antes de abrir, apunta bias, noticias, DOL, key levels y condiciones. Se guarda y queda resumido; con **Editar** lo cambias. Si marcas **FOMC**, el día pasa a "no opero". Con "Sin bias claro" te recuerda que lo normal es no operar.
+- **Franja de la sesión** (dentro del pre-trade): te dice si la sesión NY AM está cerrada, cuándo abre, cuánto falta para el próximo open (9:30, 9:45, 10:00, 10:15 NY) y qué modelo toca. Avisa de los minutos justo antes de un open, de la hora de la noticia, de FOMC/festivos y de que a partir de las 10:30 NY ya es tarde. Todo en tu hora.
 - **Pre-trade**: toca las confluencias que ves. La barra se llena y te da una nota:
-  - **A**: 3 o más confluencias. **B**: 2. **C**: 0 o 1.
+  - **C**: falta alguna **obligatoria** (te dice cuáles). No entres.
+  - **B**: todas las obligatorias.
+  - **A**: todas las obligatorias y al menos una **extra** (SMT, sponsorship, liquidez en el TP).
+  - Las obligatorias/extra se eligen en Configuración. Si no marcas ninguna obligatoria, vuelve la regla antigua (A: 3+, B: 2, C: 0-1).
 - **Registrar trade**: abre el formulario con esas confluencias ya marcadas.
 - **Hoy no opero**: si decides no operar (mal movimiento, noticias…), eliges el motivo. Cuenta como respetar tus reglas y no rompe la racha. Se puede deshacer.
 - **Pausa**: tras varias pérdidas seguidas (2 por defecto) sale una cuenta atrás (20 min) y no puedes registrar desde el pre-trade.
 - **Hoy se acabó**: si llegas a tu límite diario (-2R por defecto), el pre-trade se cierra hasta mañana.
+- **Hoy ya está**: al llegar al máximo de trades del día (2 por defecto) también se cierra.
 - **Cosas a mejorar**: avisos automáticos de tus últimos 30 días (trades C, revenge trading, sesión floja…).
 
 ### Registrar un trade
-- Fecha, resultado en R, par, dirección, setup y sesión.
+- Fecha, resultado en R, par, dirección, **modelo de entrada** (Judas Swing, Continuación, Mech Model, Reversión de las 10…) y sesión.
+- La nota del trade se guarda al registrarlo.
 - **Confluencias** y **checklist de gestión**: se marcan tocando las tarjetas.
 - **Errores**: marca los que cometiste.
 - **Captura**: elige un archivo o pégala con **Ctrl+V**.
@@ -52,7 +59,7 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 - Cada día en **verde** (ganancia) o **rojo** (pérdida) con su R. Los días de "no opero" salen en gris.
 
 ### Estadísticas
-- Acierto, R total, medias, disciplina, **curva de equity** y desglose por nota, setup, sesión, día, par y confluencia.
+- Acierto, R total, medias, disciplina, **curva de equity** y desglose por nota, modelo, sesión, día, par, confluencia y **open de 15 min** (9:30, 9:45, 10:00, 10:15 NY), para ver en cuál rindes mejor.
 
 ### Calculadora
 - Para la **regla de consistencia** de las prop firms.
@@ -63,7 +70,7 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 
 - **Día**: marca tus hábitos (sí/no o cantidad, como horas de sueño). Cambia de día con las flechas.
 - **Racha** (llama): días seguidos cumpliendo ese hábito.
-- **Hábitos automáticos** (etiqueta "auto"): se marcan solos con tu journal. Los días que no operas no cuentan.
+- **Hábitos automáticos** (etiqueta "auto"): se marcan solos con tu journal (por ejemplo "Hice el plan del día antes de operar"). Los días que no operas no cuentan.
 - **Notas del día**: lo que quieras recordar.
 - **Calendario**: el % de hábitos de cada día, tus notas, tu R, tus **tareas** y la **fecha límite de tus objetivos**. Haz clic en un día para verlo y editarlo; desde ahí también puedes marcar las tareas de ese día.
 - **Análisis**: hábitos flojos, hábitos fuertes y cómo afectan a tu trading.
@@ -88,6 +95,7 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 ## Notas
 
 - Fondo negro, estilo móvil. **+** para crear una nota. La primera línea es el título. Se guarda sola.
+- Ya tienes una nota con el **resumen de la estrategia del bootcamp** (horario, modelos, checklist, gestión). Puedes editarla.
 
 ## Muro
 
@@ -102,9 +110,10 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 
 ## Configuración (icono de ajustes, arriba a la derecha)
 
-- Listas de **pares, setups, sesiones, confluencias, checklist de gestión y errores**: añade o quita lo que quieras.
+- Listas de **pares, modelos, sesiones, confluencias, checklist de gestión y errores**: añade o quita lo que quieras.
+- En las confluencias, pulsa **obligatoria/extra** para cambiar el tipo.
 - **Hábitos**: nombre y tipo (Sí/No, Cantidad o Automático).
-- **Reglas de riesgo**: límite diario en R, pérdidas seguidas para la pausa y minutos de pausa.
+- **Reglas de riesgo**: límite diario en R, pérdidas seguidas para la pausa, minutos de pausa y máximo de trades al día.
 - **Frases** de cada apartado.
 - **Fotos del inicio**.
 - **Copia de seguridad** (ver abajo).
