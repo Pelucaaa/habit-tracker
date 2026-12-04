@@ -8,9 +8,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#fbfbfa;--fg:#111110;--mut:#6f6e69;--line:#e6e5e1;--soft:#f3f2ef;--hov:#ecebe7;--pos:#2b7a4b;--neg:#c23b33;--pos-bg:#e9f3ec;--neg-bg:#f8e9e7;--acc:#111110;--acc-fg:#fbfbfa;
-  --serif:"Instrument Serif",Georgia,serif;--ease:cubic-bezier(.16,1,.3,1);--shadow:0 1px 2px rgba(17,17,16,.04),0 8px 24px -8px rgba(17,17,16,.12)}
-@media (prefers-color-scheme:dark){:root{--bg:#121211;--fg:#ecebe7;--mut:#9a9893;--line:#2a2927;--soft:#1b1b1a;--hov:#252523;--pos:#6cc08d;--neg:#ef7a70;--pos-bg:#17271d;--neg-bg:#2e1a18;--acc:#ecebe7;--acc-fg:#121211;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px -8px rgba(0,0,0,.6)}}
+:root{color-scheme:light;--bg:#fbfbfa;--fg:#111110;--mut:#6f6e69;--line:#e6e5e1;--soft:#f3f2ef;--hov:#ecebe7;--pos:#2b7a4b;--neg:#c23b33;--pos-bg:#e9f3ec;--neg-bg:#f8e9e7;--acc:#111110;--acc-fg:#fbfbfa;
+  --serif:"Instrument Serif",Georgia,serif;--ease:cubic-bezier(.16,1,.3,1);--soft-ease:cubic-bezier(.33,0,.2,1);--shadow:0 1px 2px rgba(17,17,16,.04),0 8px 24px -8px rgba(17,17,16,.12)}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121211;--fg:#ecebe7;--mut:#9a9893;--line:#2a2927;--soft:#1b1b1a;--hov:#252523;--pos:#6cc08d;--neg:#ef7a70;--pos-bg:#17271d;--neg-bg:#2e1a18;--acc:#ecebe7;--acc-fg:#121211;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px -8px rgba(0,0,0,.6)}}
 *{box-sizing:border-box}
 html{scrollbar-color:var(--line) transparent}
 ::selection{background:var(--fg);color:var(--bg)}
@@ -51,8 +51,15 @@ h2{font:400 26px/1.2 var(--serif);margin:36px 0 12px}
 .btn.pri{background:var(--acc);color:var(--acc-fg);border-color:var(--acc)}
 .btn.pri:hover{opacity:.88}
 .btn.del{color:var(--neg)}
-input[type=text],input[type=number],input[type=datetime-local],input[type=date],input[type=time],select,textarea{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:7px 10px;width:100%;transition:border-color .2s}
+input[type=text],input[type=number],input[type=datetime-local],input[type=date],input[type=time],select,textarea{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:7px 10px;width:100%;transition:border-color .2s,box-shadow .2s}
 input:hover,select:hover,textarea:hover{border-color:var(--mut)}
+input,select,textarea{color:inherit;font:inherit}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--fg);box-shadow:0 0 0 3px color-mix(in srgb,var(--fg) 9%,transparent)}
+input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--fg)}
+::-webkit-calendar-picker-indicator{opacity:.55;cursor:pointer;transition:opacity .2s}::-webkit-calendar-picker-indicator:hover{opacity:1}
+input:-webkit-autofill{-webkit-box-shadow:0 0 0 40px var(--bg) inset;-webkit-text-fill-color:var(--fg)}
+select option{background:var(--bg);color:var(--fg)}
+input[type=file]{color:var(--mut)}input[type=file]::file-selector-button{font:inherit;font-size:13px;margin-right:10px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--fg);cursor:pointer;transition:background .2s}input[type=file]::file-selector-button:hover{background:var(--hov)}
 textarea{min-height:80px;resize:vertical}
 label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:10px}
 label.f>*{margin-top:4px}
@@ -85,24 +92,25 @@ tr.click{cursor:pointer;transition:background .15s}tr.click:hover{background:var
 .alert{display:flex;gap:10px;align-items:center;background:var(--neg);color:#fff;padding:12px 16px;border-radius:10px;margin:18px 0;font-weight:500;animation:in .4s var(--ease) both}
 /* inicio partido en dos */
 .split{position:fixed;inset:0;display:flex;background:#0b0b0b}
-.half{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:pointer;overflow:hidden;color:#fff;transition:flex-grow .8s var(--ease);animation:wipe 1.1s var(--ease) both}
+.half{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:pointer;overflow:hidden;color:#fff;transition:flex-grow 1.4s var(--soft-ease);animation:wipe 1.1s var(--ease) both}
 .half.r{animation-delay:.12s}
 @keyframes wipe{from{clip-path:inset(0 0 100% 0)}}
-.half:hover{flex-grow:1.35}
-.half .bg{position:absolute;inset:0;background:#111 center/cover no-repeat;transform:scale(1.06);transition:transform 1.2s var(--ease),filter .8s}
+.half.on{flex-grow:1.15}
+.half .txt{display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 24px}
+.half .bg{position:absolute;inset:0;background:#111 center/cover no-repeat;transform:scale(1.03);transition:transform 1.8s var(--soft-ease),filter 1.2s var(--soft-ease)}
 .half.r .bg{background-color:#ecebe7}
 .half.r:not(.foto){color:#111}
 .half.foto .bg{filter:brightness(.55)}
-.half:hover .bg{transform:scale(1)}
-.half.foto:hover .bg{filter:brightness(.7)}
+.half.on .bg{transform:scale(1)}
+.half.foto.on .bg{filter:brightness(.68)}
 .half>*:not(.bg){position:relative}
 .half .t{font:400 clamp(64px,9vw,128px)/.95 var(--serif);letter-spacing:-.02em}
 .half .s{opacity:.8;font-size:14px}
-.half .go{display:inline-flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;border:1px solid currentColor;border-radius:30px;padding:8px 18px;opacity:0;transform:translateY(8px);transition:opacity .5s,transform .5s var(--ease)}
-.half:hover .go{opacity:1;transform:none}
+.half .go{display:inline-flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;border:1px solid currentColor;border-radius:30px;padding:8px 18px;opacity:0;transform:translateY(8px);transition:opacity .8s var(--soft-ease),transform .8s var(--soft-ease)}
+.half.on .go{opacity:1;transform:none}
 .half .foto-btn{position:absolute;bottom:22px;font-size:12px;opacity:0;transition:opacity .3s;background:rgba(0,0,0,.35);color:#fff;border:0;border-radius:20px;padding:6px 12px;cursor:pointer;backdrop-filter:blur(8px)}
 .half:not(.foto) .foto-btn{opacity:.55}.half:hover .foto-btn{opacity:1}
-.split .mid{position:absolute;left:50%;top:0;bottom:0;width:1px;background:#fff;mix-blend-mode:difference;opacity:.7;z-index:2;pointer-events:none;transform-origin:top;animation:grow 1.2s .3s var(--ease) both;transition:left .8s var(--ease)}
+.split .mid{position:absolute;left:50%;top:0;bottom:0;width:1px;background:#fff;mix-blend-mode:difference;opacity:.7;z-index:2;pointer-events:none;transform-origin:top;animation:grow 1.2s .3s var(--ease) both;transition:left 1.4s var(--soft-ease)}
 @keyframes grow{from{transform:scaleY(0)}}
 .split .top{position:absolute;top:28px;left:0;right:0;text-align:center;z-index:3;color:#fff;mix-blend-mode:difference;pointer-events:none}
 .split .top b{font:400 30px var(--serif)}.split .top div{font-size:13px;opacity:.8}
@@ -520,9 +528,9 @@ function inicio(){
   const hs=S.cfg.habitos, d=dia(hoy()), hechos=hs.filter(x=>hd(x,hoy())).length;
   const tHoy=S.trades.filter(t=>t.fecha.slice(0,10)==hoy());
   const mitad=(k,sec,titulo,sub,cl)=>{const u=S.cfg.portadas[k];
-    return `<div class="half ${cl} ${u?"foto":""}" onclick="go('${sec}')" onmouseenter="moverLinea('${cl}')" onmouseleave="moverLinea()">
+    return `<div class="half ${cl} ${u?"foto":""}" onclick="go('${sec}')">
       <div class="bg" ${u?`style="background-image:url('${esc(u)}')"`:""}></div>
-      <div class="t">${titulo}</div><div class="s">${sub}</div><span class="go">Entrar ${ico("arrow")}</span>
+      <div class="txt" onmouseenter="hoverMitad(this,'${cl}')" onmouseleave="hoverMitad(this)"><div class="t">${titulo}</div><div class="s">${sub}</div><span class="go">Entrar ${ico("arrow")}</span></div>
       <button class="foto-btn" onclick="event.stopPropagation();elegirFoto('${k}')">${ico("img")} ${u?"Cambiar foto":"Poner foto"}</button></div>`};
   return `<div class="split">
     ${mitad("homeJournal","journal","Journal",`${tHoy.length} trade(s) hoy${tHoy.length?" · "+fmtR(sum(tHoy.map(t=>+t.r||0))):""}`,"l")}
@@ -533,7 +541,8 @@ function inicio(){
     <button class="cfg" onclick="go('ajustes')">${ico("cfg")} Configuración</button></div>`;
 }
 // la línea del medio sigue al lado que se agranda (1.35 / 2.35 ≈ 57%)
-function moverLinea(lado){ const m=$("#mid"); if(m) m.style.left = lado=="l"?"57.4%":lado=="r"?"42.6%":"50%"; }
+function moverLinea(lado){ const m=$("#mid"); if(m) m.style.left = lado=="l"?"53.5%":lado=="r"?"46.5%":"50%"; }
+function hoverMitad(el,lado){ el.closest(".half").classList.toggle("on",!!lado); moverLinea(lado); } // solo se anima al pasar por las letras
 function elegirFoto(k){ const i=document.createElement("input"); i.type="file"; i.accept="image/*"; i.onchange=()=>portada(k,i.files[0]); i.click(); }
 function subtabs(cur, items, fn){ return `<div class="sub">${items.map(([k,t])=>`<button class="tab ${cur==k?"on":""}" onclick="${fn}('${k}')">${t}</button>`).join("")}</div>`; }
 function jsub(k){V.jsub=k;render()} function hsub(k){V.hsub=k;render()}
