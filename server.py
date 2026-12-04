@@ -1,17 +1,47 @@
 # Habit tracker + Journal. Servidor local con Python estándar (no hay que instalar nada).
-import json, sqlite3, os, uuid, webbrowser, mimetypes, zipfile, threading, time, glob
+import json, sqlite3, os, sys, uuid, webbrowser, mimetypes, zipfile, threading, time, glob, socket, ipaddress
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 DIR = os.path.dirname(os.path.abspath(__file__))
 DB = os.path.join(DIR, "datos.db")
 IMG = os.path.join(DIR, "imagenes")
 PORT = 8765
+ESTATICOS = {"sw.js": "text/javascript", "manifest.json": "application/manifest+json", "icon-192.png": "image/png", "icon-512.png": "image/png"}
 COLECCIONES = {"trades", "dias", "config", "notas", "tareas", "objetivos", "finanzas", "muro"}
 
 def db():
     con = sqlite3.connect(DB)
     con.execute("CREATE TABLE IF NOT EXISTS docs (col TEXT, id TEXT, data TEXT, PRIMARY KEY (col, id))")
+    con.execute("CREATE TABLE IF NOT EXISTS borrados (col TEXT, id TEXT, m INTEGER, PRIMARY KEY (col, id))")
     return con
+
+def aplicar(con, c):
+    """Sincronización: gana el cambio más reciente (campo m, en ms)."""
+    col, id_, m = c.get("col"), str(c.get("id") or ""), int(c.get("m") or 0)
+    if col not in COLECCIONES or not id_:
+        return
+    fila = con.execute("SELECT data FROM docs WHERE col=? AND id=?", (col, id_)).fetchone()
+    borr = con.execute("SELECT m FROM borrados WHERE col=? AND id=?", (col, id_)).fetchone()
+    actual = max(int(json.loads(fila[0]).get("_m") or 0) if fila else 0, borr[0] if borr else 0)
+    if m < actual:
+        return
+    if c.get("doc") is None:
+        con.execute("DELETE FROM docs WHERE col=? AND id=?", (col, id_))
+        con.execute("INSERT OR REPLACE INTO borrados VALUES (?,?,?)", (col, id_, m))
+    else:
+        doc = dict(c["doc"], id=id_, _m=m)
+        con.execute("INSERT OR REPLACE INTO docs VALUES (?,?,?)", (col, id_, json.dumps(doc, ensure_ascii=False)))
+        con.execute("DELETE FROM borrados WHERE col=? AND id=?", (col, id_))
+
+def ip_local():
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("10.255.255.255", 1))  # no envía nada, solo elige la tarjeta de red
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except Exception:
+        return None
 
 COPIAS_MAX = 8
 
@@ -64,8 +94,29 @@ class H(BaseHTTPRequestHandler):
         p = self.path.split("?")[0].strip("/").split("/")
         return p + [None] * (3 - len(p))
 
+    def permitido(self):
+        # solo este PC y aparatos de la wifi de casa (IPs privadas)
+        try:
+            ip = ipaddress.ip_address(self.client_address[0])
+            return ip.is_private or ip.is_loopback
+        except ValueError:
+            return False
+
+    def handle_one_request(self):
+        try:
+            return super().handle_one_request()
+        except (ConnectionResetError, BrokenPipeError):
+            self.close_connection = True
+
     def do_GET(self):
+        if not self.permitido():
+            return self.send_error(403)
         a, b, c = self.partes()
+        if a in ESTATICOS and not b:
+            with open(os.path.join(DIR, a), "rb") as f:
+                return self.responder(f.read(), ESTATICOS[a])
+        if a == "api" and b == "red":
+            return self.responder(json.dumps({"ip": ip_local(), "puerto": PORT}))
         if a == "":
             with open(os.path.join(DIR, "index.html"), "rb") as f:
                 return self.responder(f.read(), "text/html; charset=utf-8")
@@ -89,8 +140,25 @@ class H(BaseHTTPRequestHandler):
         self.send_error(404)
 
     def do_POST(self):
+        if not self.permitido():
+            return self.send_error(403)
         a, b, c = self.partes()
         cuerpo = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        if a == "api" and b == "sync":
+            try:
+                cambios = json.loads(cuerpo).get("cambios") or []
+            except Exception:
+                return self.send_error(400)
+            with db() as con:
+                for ch in cambios:
+                    aplicar(con, ch)
+            return self.responder(json.dumps({"ok": len(cambios)}))
+        if a == "api" and b == "apagar":
+            if not ipaddress.ip_address(self.client_address[0]).is_loopback:
+                return self.send_error(403, "Solo desde el PC")
+            self.responder("{}")
+            threading.Thread(target=self.server.shutdown, daemon=True).start()
+            return
         if a == "api" and b == "copia":
             try:
                 return self.responder(json.dumps({"ruta": hacer_copia()}, ensure_ascii=False))
@@ -118,6 +186,8 @@ class H(BaseHTTPRequestHandler):
         self.send_error(404)
 
     def do_DELETE(self):
+        if not self.permitido():
+            return self.send_error(403)
         a, b, c = self.partes()
         if a == "api" and b in COLECCIONES and c:
             with db() as con:
@@ -129,11 +199,24 @@ class H(BaseHTTPRequestHandler):
         pass
 
 if __name__ == "__main__":
+    if sys.stdout is None:  # abierta sin ventana (pythonw): los mensajes van a registro.log
+        sys.stdout = sys.stderr = open(os.path.join(DIR, "registro.log"), "a", encoding="utf-8", buffering=1)
+    abrir = lambda: os.environ.get("NO_BROWSER") or webbrowser.open(f"http://localhost:{PORT}")
+    try:
+        socket.create_connection(("127.0.0.1", PORT), timeout=1).close()
+        abrir()  # ya estaba abierta: solo abre el navegador
+        sys.exit()
+    except OSError:
+        pass
+    ThreadingHTTPServer.allow_reuse_address = os.name != "nt"  # en Windows evita abrir dos a la vez
+    try:
+        # 0.0.0.0 = también la wifi de casa (para el móvil); fuera de la red privada se rechaza
+        srv = ThreadingHTTPServer(("0.0.0.0", PORT), H)
+    except OSError as e:
+        print("No se pudo abrir el puerto", PORT, e)
+        raise
     db().close()
     threading.Thread(target=copias_semanales, daemon=True).start()
-    # shortcut: solo se abre en este PC; cambiar "127.0.0.1" por "0.0.0.0" para usarlo desde otro PC de la wifi
-    srv = ThreadingHTTPServer(("127.0.0.1", PORT), H)
-    print(f"App abierta en http://localhost:{PORT}  (cierra esta ventana para apagarla)")
-    if not os.environ.get("NO_BROWSER"):
-        webbrowser.open(f"http://localhost:{PORT}")
+    print(time.strftime("%Y-%m-%d %H:%M"), f"App abierta en http://localhost:{PORT} · móvil: http://{ip_local()}:{PORT}")
+    abrir()
     srv.serve_forever()

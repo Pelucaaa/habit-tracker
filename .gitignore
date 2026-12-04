@@ -7,3 +7,4 @@ copias/
 fotos-pendientes/
 *.zip
 __pycache__/
+registro.log

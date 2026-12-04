@@ -4,10 +4,12 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 
 ## Abrir y cerrar la app
 
-- Haz **doble clic en `abrir.bat`**. Se abre una ventana negra y la app en el navegador (http://localhost:8765).
-- **Deja la ventana negra abierta** mientras la usas. Si la cierras, la app deja de guardar.
-- Para apagarla, cierra la ventana negra.
-- Si se actualiza la app, cierra la ventana negra y vuelve a abrir `abrir.bat`.
+- Haz **doble clic en `abrir.vbs`**. La app se abre en el navegador (http://localhost:8765) sin ventana negra.
+- Consejo: clic derecho en `abrir.vbs` → **Enviar a → Escritorio (crear acceso directo)**, y lo tienes siempre a mano.
+- Si ya estaba abierta, solo se abre otra pestaña. Cerrar la pestaña **no** apaga la app.
+- Para apagarla: **Configuración → Móvil → Cerrar la app**.
+- Si algo falla, abre `abrir.bat`: es lo mismo pero con la ventana negra, que enseña el error.
+- Si se actualiza la app, ciérrala desde Configuración y vuelve a abrir `abrir.vbs`.
 
 ## Inicio
 
@@ -116,13 +118,37 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 - **Reglas de riesgo**: límite diario en R, pérdidas seguidas para la pausa, minutos de pausa y máximo de trades al día.
 - **Frases** de cada apartado.
 - **Fotos del inicio**.
+- **Móvil**: la dirección para el móvil y el botón **Cerrar la app**.
 - **Copia de seguridad** (ver abajo).
+
+## Móvil (Android)
+
+Usas la misma app en el móvil. Los datos no salen de tu casa: se pasan directamente entre el PC y el móvil por tu wifi.
+
+**Cómo funciona**
+- Con el PC encendido, la app abierta y el móvil en la misma wifi, todo se sincroniza solo (cada 30 segundos y al abrirla).
+- Fuera de casa la app también funciona: lo que hagas se guarda en el móvil y se pasa al PC al volver a la wifi.
+- Si cambias lo mismo en los dos sitios, gana el cambio más reciente.
+- Arriba sale "Sin conexión con el PC" cuando no llega al PC, con los cambios que faltan por subir.
+- Las fotos y capturas nuevas solo se pueden subir estando en casa (las que ya tienes se ven sin conexión si ya las abriste antes en el móvil).
+
+**Conectarlo la primera vez**
+1. En el PC, abre la app. La primera vez Windows puede preguntar por el firewall: marca **Redes privadas** y pulsa **Permitir**.
+2. En el PC, ve a **Configuración → Móvil** y apunta la dirección (algo como `http://192.168.1.35:8765`).
+3. En el móvil, abre **Chrome** y escribe `chrome://flags`. Busca **Insecure origins treated as secure**, pega la dirección, ponlo en **Enabled** y pulsa **Relaunch**. Sin este paso funciona, pero solo en casa.
+4. Abre esa dirección en Chrome. Menú ⋮ → **Instalar app** (o "Añadir a pantalla de inicio").
+5. Listo: ábrela desde el icono "Mi espacio".
+
+**Si un día no conecta**
+- Comprueba que la app está abierta en el PC y que los dos estáis en la misma wifi.
+- Si la dirección de Configuración → Móvil ha cambiado, repite los pasos 3 y 4 con la nueva. Para que no cambie, en el router puedes reservar la IP del PC (opcional).
 
 ## Copias de seguridad
 
 - Cada semana se hace **una copia automática** (datos + fotos) en un archivo .zip. Se guardan las **últimas 8**.
 - Por defecto van a la carpeta `copias` dentro de la app. **Recomendado**: en Configuración pon una carpeta de Google Drive o un USB (por ejemplo `G:\Mi unidad\Copias journal`).
 - **Hacer copia ahora**: copia inmediata.
+- Las copias incluyen también lo que hayas hecho en el móvil (cuando ya se ha sincronizado).
 - **Restaurar**: cierra la app, descomprime el .zip y copia `datos.db` y la carpeta `imagenes` dentro de la carpeta de la app, sustituyendo las que hay.
 
 ## Dónde están tus datos
