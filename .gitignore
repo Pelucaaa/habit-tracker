@@ -1,0 +1,9 @@
+# Datos personales: no se suben
+datos.db
+datos.db-*
+copia-tmp.db
+imagenes/
+copias/
+fotos-pendientes/
+*.zip
+__pycache__/
