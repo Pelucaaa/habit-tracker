@@ -20,6 +20,7 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 
 ## Menú y atajos
 
+- **Fechas**: al tocar un campo de fecha se abre un calendario. "Hoy" pone el día de hoy; en los trades también eliges la hora.
 - Arriba tienes todos los apartados. "Mi espacio" te lleva al inicio.
 - **Lupa o Ctrl+K**: buscador de trades, notas y tareas.
 - **Esc**: cierra la ventana que tengas abierta.
@@ -91,8 +92,9 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 
 ## Finanzas
 
-- Apunta ingresos, gastos y trading (en Trading, un gasto va en negativo: por ejemplo -150 por una evaluación).
+- Apunta **ingresos** y **gastos** (fecha, concepto, categoría y cantidad).
 - Verás el balance del mes, el del año y los gastos por categoría. Cambia de mes con las flechas.
+- **Calendario** (abajo): cada día en verde o rojo con su balance. Toca un día para ver solo sus movimientos y apuntar en esa fecha; "Ver todo el mes" lo quita.
 
 ## Notas
 
