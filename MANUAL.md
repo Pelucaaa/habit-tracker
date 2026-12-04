@@ -56,7 +56,7 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 
 ### Semana
 - Resumen de la semana: trades, acierto, R, disciplina y hábitos.
-- Cada día con su R y sus hábitos, tus mejores y peores trades, y si rindes mejor los días que cumples tus hábitos.
+- Cada día con su R y su % de hábitos, tus mejores y peores trades, y si rindes mejor los días que cumples tus hábitos.
 
 ### Calendario
 - Cada día en **verde** (ganancia) o **rojo** (pérdida) con su R. Los días de "no opero" salen en gris.
@@ -75,6 +75,7 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 - **Racha** (llama): días seguidos cumpliendo ese hábito.
 - **Hábitos automáticos** (etiqueta "auto"): se marcan solos con tu journal (por ejemplo "Hice el plan del día antes de operar"). Los días que no operas no cuentan.
 - **Notas del día**: lo que quieras recordar.
+- **Hábitos de la semana** (debajo del día): cada hábito con sus 7 días de la semana que estás viendo.
 - **Calendario**: el % de hábitos de cada día, tus notas, tu R, tus **tareas** y la **fecha límite de tus objetivos**. Haz clic en un día para verlo y editarlo; desde ahí también puedes marcar las tareas de ese día.
 - **Análisis**: hábitos flojos, hábitos fuertes y cómo afectan a tu trading.
 

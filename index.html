@@ -772,9 +772,7 @@ function jSemana(){
       <b class="${cls(rD(d))}">${n?fmtR(rD(d)):"–"}</b><div class="bar"><i style="width:${d<=hoy()?pctDia(d):0}%"></i></div><span class="mut small">${d<=hoy()?pctDia(d)+"% hábitos":""}</span></div>`}).join("")}</div>
     ${ins.length?`<div style="margin-top:14px">${lista(ins,"")}</div>`:""}
     <div class="two"><div><h2>Mejores trades</h2>${mini(ord.filter(t=>+t.r>0).slice(0,3))}</div><div><h2>Peores trades</h2>${mini(ord.filter(t=>+t.r<=0).reverse().slice(0,3))}</div></div>
-    <h2>Hábitos de la semana</h2><div class="card">${hs.map(h=>`<div class="habit"><span class="n">${esc(h.nombre)}</span>
-      <span class="dots">${dias.map(d=>`<i class="${hd(h,d)?"on":""} ${d>hoy()?"fut":""}"></i>`).join("")}</span>
-      <span class="small mut">${dias.filter(d=>hd(h,d)).length}/7</span></div>`).join("")||`<p class="mut small">Sin hábitos.</p>`}</div>`;
+`;
 }
 function tablaTrades(ts){
   if(!ts.length) return `<p class="mut small">Aún no hay trades.</p>`;
@@ -880,7 +878,14 @@ function hDia(){
         ${tareasDe(V.dia).length?`<b style="display:block;margin-top:14px">Tareas</b>${tareasDe(V.dia).map(t=>`<label class="chk"><input type="checkbox" ${t.hecha?"checked":""} onchange="hacerTarea('${t.id}',this.checked)"><span style="${t.hecha?"text-decoration:line-through;color:var(--mut)":""}">${esc(t.texto)}</span></label>`).join("")}`:""}
         ${S.objetivos.filter(o=>o.fecha==V.dia).map(o=>`<p class="small">${ico("target","ic")} Fecha límite: <b>${esc(o.titulo)}</b> (${Math.min(100,Math.round(100*(+o.actual||0)/(+o.meta||1)))}%)</p>`).join("")}
         ${tD.length?`<p class="small">Trading: ${tD.length} trade(s) · <span class="${cls(sum(tD.map(t=>+t.r||0)))}">${fmtR(sum(tD.map(t=>+t.r||0)))}</span></p>`:""}</div></div>
+    ${semanaHabitos()}
     <h2>Análisis</h2>${lista(analisisHabitos(),"Aún no hay datos suficientes.")}`;
+}
+function semanaHabitos(){
+  const hs=S.cfg.habitos, dias=[...Array(7)].map((_,i)=>{const d=new Date(lunes(V.dia)+"T12:00"); d.setDate(d.getDate()+i); return hoy(d)});
+  return `<h2>Hábitos de la semana</h2><div class="card">${hs.map(h=>`<div class="habit"><span class="n">${esc(h.nombre)}</span>
+      <span class="dots">${dias.map(d=>`<i class="${hd(h,d)?"on":""} ${d>hoy()?"fut":""}" title="${new Date(d+"T12:00").toLocaleDateString("es-ES",{weekday:"long",day:"numeric"})}"></i>`).join("")}</span>
+      <span class="small mut">${dias.filter(d=>hd(h,d)).length}/7</span></div>`).join("")||`<p class="mut small">Sin hábitos.</p>`}</div>`;
 }
 const tareasDe = id => S.tareas.filter(t=>!t.semana && t.fecha==id);
 async function guardarDia(d){ S.dias[d.id]=await guardar("dias",d); }
