@@ -87,9 +87,11 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 
 ## Objetivos
 
-- Crea un objetivo con su meta (por ejemplo, 3000 $ o 12 libros) y una fecha límite opcional.
-- Cambia el número para actualizar el progreso. Al llegar al 100% la tarjeta se pone en negro.
-- Si tiene fecha límite, aparece ese día en el calendario de Hábitos.
+- Al crear un objetivo eliges el tipo:
+  - **Cantidad**: una meta con número (3000 $, 12 libros). Cambia el número de lo que llevas o escribe en **+ sumar** lo nuevo y pulsa Enter.
+  - **Pasos**: una lista de pasos (crear la oferta, contactar, cerrar…), uno por línea. Al marcarlos, el % sube solo. Puedes añadir o quitar pasos en la tarjeta.
+- Fecha límite opcional: aparece ese día en el calendario de Hábitos.
+- Al llegar al 100% la tarjeta cambia de color.
 
 ## Finanzas
 
