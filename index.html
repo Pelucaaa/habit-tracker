@@ -253,6 +253,11 @@ header .tab{padding:7px 10px}
 .goal.ok .bar{background:color-mix(in srgb,var(--bg) 25%,transparent)}.goal.ok .bar i{background:var(--bg)}
 .goal.ok input{background:transparent;color:var(--bg);border-color:color-mix(in srgb,var(--bg) 35%,transparent)}
 .goal.new{border-style:dashed}
+.escs{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:6px;font-size:13px}
+.esc{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border:1px solid var(--line);border-radius:20px;color:var(--mut);white-space:nowrap}
+.esc .ic{width:13px;height:13px}.esc small{font-size:11px;opacity:.7;margin-left:2px}
+.esc.hecho{color:inherit;background:var(--soft)}.esc.ahora{color:inherit;border-color:var(--fg);font-weight:500}.esc-sep{font-style:normal;color:var(--mut);font-size:12px}
+.goal.ok .esc{border-color:color-mix(in srgb,var(--bg) 35%,transparent)}.goal.ok .esc.hecho{background:color-mix(in srgb,var(--bg) 12%,transparent)}
 .chip.seg{cursor:pointer;padding:4px 13px;font:inherit;font-size:13px;transition:background .2s,color .2s}.chip.seg.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .pasos{display:flex;flex-direction:column;gap:2px;margin-top:4px}.paso{display:flex;align-items:center}.paso .chk{flex:1;padding:5px 6px}
 .paso .chk input:checked+span{text-decoration:line-through;opacity:.55}.paso:hover .x{opacity:1}.pasos form input{margin-top:6px;font-size:14px}
@@ -998,40 +1003,49 @@ async function hacerTarea(id,v){ const t=S.tareas.find(x=>x.id==id); t.hecha=v; 
 
 /* ---------- objetivos ---------- */
 // dos tipos: cantidad (300 €, 12 libros) o pasos (crear oferta, contactar, cerrar): el % sale de los pasos marcados
-const pctObj = o => o.pasos ? (o.pasos.length ? Math.round(100*o.pasos.filter(x=>x.hecho).length/o.pasos.length) : 0)
+// progresivo: escalones (100 → 500 → 1000); el % es hacia el escalón que toca
+const escActual = o => o.escalones.findIndex(e=>(+o.actual||0)<e);
+const pctObj = o => o.escalones ? (escActual(o)<0 ? 100 : Math.min(100,Math.max(0,Math.round(100*(+o.actual||0)/o.escalones[escActual(o)]))))
+  : o.pasos ? (o.pasos.length ? Math.round(100*o.pasos.filter(x=>x.hecho).length/o.pasos.length) : 0)
   : Math.min(100,Math.max(0,Math.round(100*(+o.actual||0)/(+o.meta||1))));
-const objOk = o => pctObj(o)>=100;
+const objOk = o => o.escalones ? escActual(o)<0 : pctObj(o)>=100;
 function objetivos(){
   const os=[...S.objetivos].sort((a,b)=>(objOk(a)-objOk(b)) || (a.fecha||"9").localeCompare(b.fecha||"9"));
   const listos=os.filter(objOk).length, tipo=V.tipoObj||"cantidad";
   return `${hero("objetivos","Objetivos",[`${listos} de ${os.length} conseguidos`])}
-    <div class="goals" style="margin-top:22px">${os.map(o=>{const p=pctObj(o), ok=p>=100, dias=o.fecha?Math.ceil((new Date(o.fecha+"T23:59")-Date.now())/864e5):null;
+    <div class="goals" style="margin-top:22px">${os.map(o=>{const p=pctObj(o), ok=objOk(o), ei=o.escalones?escActual(o):-1, dias=o.fecha?Math.ceil((new Date(o.fecha+"T23:59")-Date.now())/864e5):null;
       return `<div class="card goal ${ok?"ok":""}" data-id="${o.id}"><div class="row"><b class="gt">${esc(o.titulo)}</b><div style="flex:1"></div><button class="x" title="Borrar" onclick="borrar('objetivos','${o.id}','¿Borrar este objetivo?')">×</button></div>
         <div class="gp">${p}<small>%</small></div><div class="bar"><i style="width:${p}%"></i></div>
         ${o.pasos ? `<div class="pasos">${o.pasos.map((x,i)=>`<div class="paso"><label class="chk"><input type="checkbox" ${x.hecho?"checked":""} onchange="marcarPaso('${o.id}',${i},this.checked)"><span>${esc(x.t)}</span></label><button class="x" title="Quitar paso" onclick="quitarPaso('${o.id}',${i})">×</button></div>`).join("")}
             <form onsubmit="event.preventDefault();nuevoPaso('${o.id}',this.p)"><input type="text" name="p" placeholder="Añadir paso y pulsa Enter…"></form></div>`
-          : `<div class="row small" style="margin-top:10px;flex-wrap:nowrap"><input type="number" step="any" inputmode="decimal" value="${esc(o.actual)}" title="Llevas" onchange="editObj('${o.id}',this.value)" style="width:96px"><span class="mut">de ${esc(o.meta)} ${esc(o.unidad||"")}</span>
+          : `${o.escalones?`<div class="escs">${o.escalones.map((e,i)=>`<span class="esc ${o.logros?.[i]?"hecho":""} ${i==ei?"ahora":""}" title="${o.logros?.[i]?"Logrado el "+fechaCorta(o.logros[i]):i==ei?"Escalón actual":"Pendiente"}">${o.logros?.[i]?ico("ok","ic"):""}${e.toLocaleString("es-ES")} ${esc(o.unidad||"")}${o.logros?.[i]?`<small>${fechaCorta(o.logros[i])}</small>`:""}</span>`).join(`<i class="esc-sep">→</i>`)}</div>`:""}
+            <div class="row small" style="margin-top:10px;flex-wrap:nowrap"><input type="number" step="any" inputmode="decimal" value="${esc(o.actual)}" title="Llevas" onchange="editObj('${o.id}',this.value)" style="width:96px"><span class="mut">de ${esc(o.escalones?(ei<0?o.escalones.at(-1):o.escalones[ei]).toLocaleString("es-ES"):o.meta)} ${esc(o.unidad||"")}</span>
             <input type="number" step="any" inputmode="decimal" placeholder="+ sumar" title="Escribe lo que has sumado y pulsa Enter" onkeydown="if(event.key=='Enter'&&this.value){editObj('${o.id}',(+S.objetivos.find(x=>x.id=='${o.id}').actual||0)+(+this.value))}" style="width:90px;margin-left:auto"></div>`}
-        <div class="row small"><span class="mut">${o.pasos?`${o.pasos.filter(x=>x.hecho).length} de ${o.pasos.length} pasos`:""}</span><div style="flex:1"></div>
+        <div class="row small"><span class="mut">${o.pasos?`${o.pasos.filter(x=>x.hecho).length} de ${o.pasos.length} pasos`:o.escalones?`Escalón ${ei<0?o.escalones.length:ei+1} de ${o.escalones.length}`:""}</span><div style="flex:1"></div>
         <span class="mut">${ok?"Conseguido":dias==null?"":dias<0?"Fecha pasada":dias==0?"Termina hoy":`Faltan ${dias} días`}</span></div></div>`}).join("")}
       <form class="card goal new" onsubmit="event.preventDefault();nuevoObj(this)"><b class="gt">Nuevo objetivo</b>
         <input type="text" name="titulo" placeholder="${tipo=="pasos"?"Ej: Conseguir 1 cliente":"Ej: Pasar la evaluación de 50k"}" required>
-        <div class="chips">${[["cantidad","Cantidad"],["pasos","Pasos"]].map(([k,t])=>`<button type="button" class="chip seg ${tipo==k?"on":""}" onclick="V.tipoObj='${k}';render()">${t}</button>`).join("")}
-          <span class="mut small" style="align-self:center">${tipo=="pasos"?"Marcas los pasos y el % sube solo.":"Vas apuntando cuánto llevas."}</span></div>
+        <div class="chips">${[["cantidad","Cantidad"],["pasos","Pasos"],["prog","Progresivo"]].map(([k,t])=>`<button type="button" class="chip seg ${tipo==k?"on":""}" onclick="V.tipoObj='${k}';render()">${t}</button>`).join("")}
+          <span class="mut small" style="align-self:center">${tipo=="pasos"?"Marcas los pasos y el % sube solo.":tipo=="prog"?"Al llegar a un escalón pasas al siguiente.":"Vas apuntando cuánto llevas."}</span></div>
         ${tipo=="pasos" ? `<textarea name="pasos" placeholder="Un paso por línea:&#10;Crear la oferta&#10;Contactar con el cliente&#10;Cerrar la venta" required style="min-height:96px"></textarea>`
+          : tipo=="prog" ? `<div class="row" style="flex-wrap:nowrap"><input type="text" name="escalones" placeholder="Escalones: 100, 500, 1000" required inputmode="decimal"><input type="text" name="unidad" placeholder="Unidad (€, kg…)" style="width:130px"></div>`
           : `<div class="row" style="flex-wrap:nowrap"><input type="number" step="any" inputmode="decimal" name="meta" placeholder="Meta" required><input type="text" name="unidad" placeholder="Unidad ($, kg, libros…)"></div>`}
         <label class="f" style="margin:0">Fecha límite (opcional)${campoFecha("fecha", "", {opcional:true})}</label><button class="btn pri">Añadir</button></form></div>`;
 }
 async function nuevoObj(f){
   const base={titulo:f.titulo.value.trim(),fecha:f.fecha.value};
   if(f.pasos){ const pasos=f.pasos.value.split("\n").map(t=>t.trim()).filter(Boolean).map(t=>({t,hecho:false})); if(!pasos.length) return; await upsert("objetivos",{...base,pasos}); }
+  else if(f.escalones){ const es=[...new Set(f.escalones.value.split(/[^\d.]+/).map(Number).filter(x=>x>0))].sort((a,b)=>a-b);
+    if(!es.length) return alert("Pon al menos un escalón, por ejemplo: 100, 500, 1000"); await upsert("objetivos",{...base,escalones:es,unidad:f.unidad.value.trim(),actual:0,logros:{}}); }
   else await upsert("objetivos",{...base,meta:+f.meta.value,unidad:f.unidad.value.trim(),actual:0});
   render(); }
 async function cambiarPasos(id,fn){ const o=structuredClone(S.objetivos.find(x=>x.id==id)); fn(o.pasos); await upsert("objetivos",o); render(); }
 const marcarPaso = (id,i,v) => cambiarPasos(id,ps=>ps[i].hecho=v);
 const quitarPaso = (id,i) => cambiarPasos(id,ps=>ps.splice(i,1));
 async function nuevoPaso(id,inp){ const t=inp.value.trim(); if(!t) return; await cambiarPasos(id,ps=>ps.push({t,hecho:false})); document.querySelector(`.goal[data-id="${id}"] input[name=p]`)?.focus(); }
-async function editObj(id,v){ const o=S.objetivos.find(x=>x.id==id); o.actual=+v; render(); await upsert("objetivos",o); }
+async function editObj(id,v){ const o=S.objetivos.find(x=>x.id==id); o.actual=+v;
+  if(o.escalones){ o.logros ||= {}; o.escalones.forEach((e,i)=>{ if(o.actual>=e && !o.logros[i]) o.logros[i]=hoy(); }); }
+  render(); await upsert("objetivos",o); }
 
 /* ---------- finanzas ---------- */
 function moverFMes(n){ const d=new Date(V.fmes+"-15"); d.setMonth(d.getMonth()+n); V.fmes=d.toISOString().slice(0,7); render(); }
