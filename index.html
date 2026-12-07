@@ -263,6 +263,12 @@ header .tab{padding:7px 10px}
 .st.nuevo .peldano{animation:luz 1.2s var(--soft-ease)}@keyframes luz{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--fg) 45%,transparent)}100%{box-shadow:0 0 0 10px transparent}}
 .stairs.anim .st.nuevo i,.stairs.anim .st.ahora i{animation:llenar 1.1s var(--soft-ease) both}.stairs.anim .st.nuevo:nth-child(2) i{animation-delay:.12s}.stairs.anim .st.nuevo:nth-child(3) i{animation-delay:.24s}
 @keyframes llenar{from{height:0}}
+.aviso{position:relative;flex:none;width:16px;height:16px;margin-left:6px;padding:0;border:0;background:none;cursor:help;vertical-align:middle;display:inline-grid;place-items:center}
+.aviso::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--neg);box-shadow:0 0 0 3px color-mix(in srgb,var(--neg) 18%,transparent);transition:transform .25s var(--ease)}
+.aviso.bien::before{background:var(--pos);box-shadow:0 0 0 3px color-mix(in srgb,var(--pos) 18%,transparent)}
+.aviso:hover::before,.aviso:focus::before{transform:scale(1.25)}
+.aviso::after{content:attr(data-tip);position:absolute;left:-12px;bottom:calc(100% + 8px);width:max-content;max-width:min(260px,70vw);white-space:pre-line;text-align:left;font:400 12.5px/1.45 Inter,sans-serif;color:var(--bg);background:var(--fg);padding:8px 11px;border-radius:9px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transform:translateY(4px);transition:opacity .2s,transform .25s var(--ease);z-index:6}
+.aviso:hover::after,.aviso:focus::after{opacity:1;transform:none}.aviso:focus{outline:none}
 .confeti{position:fixed;z-index:40;pointer-events:none;border-radius:1px}
 .goal.ok .peldano{background:color-mix(in srgb,var(--bg) 10%,transparent);border-color:var(--bg)}.goal.ok .peldano i{background:var(--bg)}.goal.ok .st .sd,.goal.ok .st .sv{color:inherit}
 .chip.seg{cursor:pointer;padding:4px 13px;font:inherit;font-size:13px;transition:background .2s,color .2s}.chip.seg.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
@@ -530,23 +536,27 @@ function racha(hb){ let n=0, d=new Date(); if(!hd(hb,hoy(d))) d.setDate(d.getDat
   for(let i=0;i<400;i++,d.setDate(d.getDate()-1)){ const id=hoy(d); if(!aplica(hb,id)) continue; if(hd(hb,id)) n++; else break; } return n; }
 function ultimosDias(n){return [...Array(n)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-i);return hoy(d)})}
 function analisisHabitos(){
-  const out=[], add=(tipo,txt)=>out.push({tipo,txt}), primero=Object.keys(S.dias).sort()[0]||hoy(), dias14=ultimosDias(14).filter(d=>d>=primero);
+  const out=[], add=(tipo,txt,hab)=>out.push({tipo,txt,hab}), primero=Object.keys(S.dias).sort()[0]||hoy(), dias14=ultimosDias(14).filter(d=>d>=primero);
   const rDia = {}; S.trades.forEach(t=>{const k=t.fecha.slice(0,10); rDia[k]=(rDia[k]||0)+(+t.r||0)});
   S.cfg.habitos.forEach(h=>{
     // solo cuenta desde el primer día que usaste la app, y a partir de 5 días
     const dA=dias14.filter(d=>aplica(h,d)), pct = Math.round(100*dA.filter(d=>hd(h,d)).length/(dA.length||1));
     if(dA.length<5) {}
-    else if(pct<50) add("mal",`"${h.nombre}" solo lo has cumplido el ${pct}% de los últimos ${dA.length} días.`);
-    else if(pct>=80) add("bien",`"${h.nombre}" va fuerte: ${pct}% de los últimos ${dA.length} días.`);
+    else if(pct<50) add("mal",`"${h.nombre}" solo lo has cumplido el ${pct}% de los últimos ${dA.length} días.`,h.id);
+    else if(pct>=80) add("bien",`"${h.nombre}" va fuerte: ${pct}% de los últimos ${dA.length} días.`,h.id);
     const conT = Object.keys(rDia), si = conT.filter(d=>hd(h,d)), no = conT.filter(d=>!hd(h,d));
     if(si.length>=3 && no.length>=3){
       const a=sum(si.map(d=>rDia[d]))/si.length, b=sum(no.map(d=>rDia[d]))/no.length;
-      if(Math.abs(a-b)>=0.3) add(a>b?"bien":"mal",`Los días que cumples "${h.nombre}" haces ${fmtR(a)} de media; cuando no, ${fmtR(b)}.`);
+      if(Math.abs(a-b)>=0.3) add(a>b?"bien":"mal",`Los días que cumples "${h.nombre}" haces ${fmtR(a)} de media; cuando no, ${fmtR(b)}.`,h.id);
     }
   });
   return out;
 }
 const ico = (n,c="ic") => `<svg class="${c}"><use href="#i-${n}"/></svg>`;
+// puntito al lado del hábito con su aviso del análisis (se ve al pasar el ratón o al tocar)
+function avisoHab(h, ins){ const mios=ins.filter(i=>i.hab==h.id); if(!mios.length) return "";
+  const tipo=mios.some(i=>i.tipo=="mal")?"mal":"bien";
+  return `<button type="button" class="aviso ${tipo}" aria-label="Ver aviso" data-tip="${esc(mios.map(i=>i.txt).join("\n"))}" onclick="event.preventDefault();event.stopPropagation();this.focus()"></button>`; }
 const lista = (ins, vacio) => ins.length ? `<ul class="ins">${ins.map(i=>`<li class="${i.tipo}">${ico(i.tipo=="mal"?"warn":i.tipo=="bien"?"ok":"info")}<span>${esc(i.txt)}</span></li>`).join("")}</ul>` : `<p class="mut small">${vacio}</p>`;
 
 /* ---------- vistas ---------- */
@@ -880,18 +890,18 @@ function habitos(){
 function moverDia(n){ const d=new Date(V.dia+"T12:00"); d.setDate(d.getDate()+n); V.dia=hoy(d); render(); }
 function hDia(){
   const d=dia(V.dia), p=pctDia(V.dia), hs=S.cfg.habitos;
-  const tD=S.trades.filter(t=>t.fecha.slice(0,10)==V.dia);
+  const tD=S.trades.filter(t=>t.fecha.slice(0,10)==V.dia), ins=analisisHabitos();
   return `<div class="row" style="margin:16px 0"><button class="btn" onclick="moverDia(-1)">‹</button>
       <b style="min-width:220px;text-align:center">${new Date(V.dia+"T12:00").toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"})}</b>
       <button class="btn" onclick="moverDia(1)">›</button>${V.dia!=hoy()?`<button class="btn" onclick="V.dia=hoy();render()">Hoy</button>`:""}
       <div style="flex:1"></div><span class="small mut">${p}% completado</span></div>
     <div class="bar" style="margin-bottom:12px"><i style="width:${p}%"></i></div>
     <div class="two"><div class="card">${hs.length?hs.map(h=>{const v=d.h[h.id];return `<div class="habit">
-        ${h.tipo=="auto"?`<span class="n auto">${valH(h,V.dia)===true?ico("ok","ic pos"):valH(h,V.dia)===false?ico("warn","ic neg"):'<span class="na">–</span>'} ${esc(h.nombre)}
+        ${h.tipo=="auto"?`<span class="n auto">${valH(h,V.dia)===true?ico("ok","ic pos"):valH(h,V.dia)===false?ico("warn","ic neg"):'<span class="na">–</span>'} ${esc(h.nombre)}${avisoHab(h,ins)}
           <span class="badge" title="Se marca solo con tu journal">auto</span></span><span class="small mut">${valH(h,V.dia)===undefined?"No operaste":valH(h,V.dia)?"Cumplido":"No cumplido"}</span>`
-        :h.tipo=="num"?`<span class="n">${esc(h.nombre)} <span class="mut small">(objetivo ${esc(h.objetivo)} ${esc(h.unidad||"")})</span></span>
+        :h.tipo=="num"?`<span class="n">${esc(h.nombre)}${avisoHab(h,ins)} <span class="mut small">(objetivo ${esc(h.objetivo)} ${esc(h.unidad||"")})</span></span>
           <input type="number" step="any" value="${v??""}" onchange="marcar('${h.id}',this.value===''?undefined:+this.value)"> ${hecho(h,v)?ico("ok","ic pos"):""}`
-        :`<label class="chk n" style="padding:0"><input type="checkbox" ${v===true?"checked":""} onchange="marcar('${h.id}',this.checked)">${esc(h.nombre)}</label>`}
+        :`<label class="chk n" style="padding:0"><input type="checkbox" ${v===true?"checked":""} onchange="marcar('${h.id}',this.checked)">${esc(h.nombre)}${avisoHab(h,ins)}</label>`}
         <span class="streak ${racha(h)>=3?"hot":""}" title="Racha de días seguidos">${ico("flame")} ${racha(h)}</span></div>`}).join(""):`<p class="mut small">Añade tus hábitos en Configuración.</p>`}
       </div>
       <div class="card"><b>Notas del día</b><textarea style="margin-top:8px;min-height:140px" placeholder="Algo que recordar…" onchange="guardarNota(this.value)">${esc(d.nota)}</textarea>
@@ -899,7 +909,7 @@ function hDia(){
         ${S.objetivos.filter(o=>o.fecha==V.dia).map(o=>`<p class="small">${ico("target","ic")} Fecha límite: <b>${esc(o.titulo)}</b> (${pctObj(o)}%)</p>`).join("")}
         ${tD.length?`<p class="small">Trading: ${tD.length} trade(s) · <span class="${cls(sum(tD.map(t=>+t.r||0)))}">${fmtR(sum(tD.map(t=>+t.r||0)))}</span></p>`:""}</div></div>
     ${semanaHabitos()}
-    <h2>Análisis</h2>${lista(analisisHabitos(),"Aún no hay datos suficientes.")}`;
+    <h2>Análisis</h2>${lista(ins,"Aún no hay datos suficientes.")}`;
 }
 function semanaHabitos(){
   const hs=S.cfg.habitos, dias=[...Array(7)].map((_,i)=>{const d=new Date(lunes(V.dia)+"T12:00"); d.setDate(d.getDate()+i); return hoy(d)});

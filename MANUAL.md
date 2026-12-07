@@ -78,6 +78,7 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 - **Hábitos de la semana** (debajo del día): cada hábito con sus 7 días de la semana que estás viendo.
 - **Calendario**: el % de hábitos de cada día, tus notas, tu R, tus **tareas** y la **fecha límite de tus objetivos**. Haz clic en un día para verlo y editarlo; desde ahí también puedes marcar las tareas de ese día.
 - **Análisis**: hábitos flojos, hábitos fuertes y cómo afectan a tu trading.
+- Los hábitos con aviso del análisis llevan un **puntito** al lado del nombre (rojo si va flojo, verde si va fuerte). Pasa el ratón o tócalo para leer el aviso.
 
 ## Tareas
 
