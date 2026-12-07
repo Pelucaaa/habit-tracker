@@ -5,7 +5,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 DIR = os.path.dirname(os.path.abspath(__file__))
 DB = os.path.join(DIR, "datos.db")
 IMG = os.path.join(DIR, "imagenes")
-PORT = 8765
+PORT = 8790  # 8765 lo usa Phonebox
 ESTATICOS = {"sw.js": "text/javascript", "manifest.json": "application/manifest+json", "icon-192.png": "image/png", "icon-512.png": "image/png"}
 COLECCIONES = {"trades", "dias", "config", "notas", "tareas", "objetivos", "finanzas", "muro"}
 
@@ -204,10 +204,24 @@ if __name__ == "__main__":
     abrir = lambda: os.environ.get("NO_BROWSER") or webbrowser.open(f"http://localhost:{PORT}")
     try:
         socket.create_connection(("127.0.0.1", PORT), timeout=1).close()
-        abrir()  # ya estaba abierta: solo abre el navegador
-        sys.exit()
+        ocupado = True
     except OSError:
-        pass
+        ocupado = False
+    if ocupado:
+        try:  # ¿es esta app ya abierta o es otro programa?
+            from urllib.request import urlopen
+            nuestra = "puerto" in json.loads(urlopen(f"http://127.0.0.1:{PORT}/api/red", timeout=2).read())
+        except Exception:
+            nuestra = False
+        if nuestra:
+            abrir()  # ya estaba abierta: solo abre el navegador
+            sys.exit()
+        aviso = f"El puerto {PORT} lo está usando otro programa. Ciérralo o cambia PORT en server.py."
+        print(aviso)
+        if os.name == "nt":
+            import ctypes
+            ctypes.windll.user32.MessageBoxW(0, aviso, "Mi espacio", 0x30)
+        sys.exit(1)
     ThreadingHTTPServer.allow_reuse_address = os.name != "nt"  # en Windows evita abrir dos a la vez
     try:
         # 0.0.0.0 = también la wifi de casa (para el móvil); fuera de la red privada se rechaza

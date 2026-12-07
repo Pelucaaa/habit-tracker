@@ -4,9 +4,9 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 
 ## Abrir y cerrar la app
 
-- Haz **doble clic en `abrir.vbs`**. La app se abre en el navegador (http://localhost:8765) sin ventana negra.
+- Haz **doble clic en `abrir.vbs`**. La app se abre en el navegador (http://localhost:8790) sin ventana negra.
 - Consejo: clic derecho en `abrir.vbs` → **Enviar a → Escritorio (crear acceso directo)**, y lo tienes siempre a mano.
-- Si ya estaba abierta, solo se abre otra pestaña. Cerrar la pestaña **no** apaga la app.
+- Si ya estaba abierta, solo se abre otra pestaña. Si otro programa usa el puerto 8790, te sale un aviso. Cerrar la pestaña **no** apaga la app.
 - Para apagarla: **Configuración → Móvil → Cerrar la app**.
 - Si algo falla, abre `abrir.bat`: es lo mismo pero con la ventana negra, que enseña el error.
 - Si se actualiza la app, ciérrala desde Configuración y vuelve a abrir `abrir.vbs`.
@@ -137,7 +137,7 @@ Usas la misma app en el móvil. Los datos no salen de tu casa: se pasan directam
 
 **Conectarlo la primera vez**
 1. En el PC, abre la app. La primera vez Windows puede preguntar por el firewall: marca **Redes privadas** y pulsa **Permitir**.
-2. En el PC, ve a **Configuración → Móvil** y apunta la dirección (algo como `http://192.168.1.35:8765`).
+2. En el PC, ve a **Configuración → Móvil** y apunta la dirección (algo como `http://192.168.1.35:8790`).
 3. En el móvil, abre **Chrome** y escribe `chrome://flags`. Busca **Insecure origins treated as secure**, pega la dirección, ponlo en **Enabled** y pulsa **Relaunch**. Sin este paso funciona, pero solo en casa.
 4. Abre esa dirección en Chrome. Menú ⋮ → **Instalar app** (o "Añadir a pantalla de inicio").
 5. Listo: ábrela desde el icono "Mi espacio".
