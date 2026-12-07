@@ -364,7 +364,7 @@ input[type=time]::-webkit-calendar-picker-indicator{display:none}
 <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
 <symbol id="i-money" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5v.01M18 14.5v.01"/></symbol>
 <symbol id="i-wall" viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="9" rx="1"/><rect x="13" y="4" width="8" height="5" rx="1"/><rect x="13" y="11" width="8" height="9" rx="1"/><rect x="3" y="15" width="8" height="5" rx="1"/></symbol>
-<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></symbol><symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
 <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 015 0c0 1.7-2.5 2-2.5 3.5M12 17h0"/></symbol>
 <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
@@ -1020,10 +1020,12 @@ const pctObj = o => o.escalones ? (escActual(o)<0 ? 100 : Math.min(100,Math.max(
 const objOk = o => o.escalones ? escActual(o)<0 : pctObj(o)>=100;
 function objetivos(){
   const os=[...S.objetivos].sort((a,b)=>(objOk(a)-objOk(b)) || (a.fecha||"9").localeCompare(b.fecha||"9"));
-  const listos=os.filter(objOk).length, tipo=V.tipoObj||"cantidad";
+  const listos=os.filter(objOk).length;
   return `${hero("objetivos","Objetivos",[`${listos} de ${os.length} conseguidos`])}
     <div class="goals" style="margin-top:22px">${os.map(o=>{const p=pctObj(o), ok=objOk(o), ei=o.escalones?escActual(o):-1, dias=o.fecha?Math.ceil((new Date(o.fecha+"T23:59")-Date.now())/864e5):null;
-      return `<div class="card goal ${ok?"ok":""}" data-id="${o.id}"><div class="row"><b class="gt">${esc(o.titulo)}</b><button class="x" title="Borrar" onclick="borrar('objetivos','${o.id}','¿Borrar este objetivo?')">×</button></div>
+      if(V.editObj==o.id) return `<form class="card goal edit" data-id="${o.id}" onsubmit="event.preventDefault();guardarObj(this,'${o.id}')"><b class="gt">Editar objetivo</b>${camposObj(o)}
+        <div class="row"><button class="btn pri">Guardar</button><button type="button" class="btn" onclick="V.editObj=null;render()">Cancelar</button></div></form>`;
+      return `<div class="card goal ${ok?"ok":""}" data-id="${o.id}"><div class="row"><b class="gt">${esc(o.titulo)}</b><button class="x" title="Editar" onclick="editarObj('${o.id}')">${ico("edit","ic")}</button><button class="x" title="Borrar" onclick="borrar('objetivos','${o.id}','¿Borrar este objetivo?')">×</button></div>
         <div class="gp">${p}<small>%</small></div><div class="bar"><i style="width:${p}%"></i></div>
         ${o.pasos ? `<div class="pasos">${o.pasos.map((x,i)=>`<div class="paso"><label class="chk"><input type="checkbox" ${x.hecho?"checked":""} onchange="marcarPaso('${o.id}',${i},this.checked)"><span>${esc(x.t)}</span></label><button class="x" title="Quitar paso" onclick="quitarPaso('${o.id}',${i})">×</button></div>`).join("")}
             <form onsubmit="event.preventDefault();nuevoPaso('${o.id}',this.p)"><input type="text" name="p" placeholder="Añadir paso y pulsa Enter…"></form></div>`
@@ -1032,15 +1034,25 @@ function objetivos(){
             <input type="number" step="any" inputmode="decimal" placeholder="+ sumar" title="Escribe lo que has sumado y pulsa Enter" onkeydown="if(event.key=='Enter'&&this.value){editObj('${o.id}',(+S.objetivos.find(x=>x.id=='${o.id}').actual||0)+(+this.value))}" style="width:90px;margin-left:auto"></div>`}
         <div class="row small"><span class="mut">${o.pasos?`${o.pasos.filter(x=>x.hecho).length} de ${o.pasos.length} pasos`:o.escalones?`Escalón ${ei<0?o.escalones.length:ei+1} de ${o.escalones.length}`:""}</span><div style="flex:1"></div>
         <span class="mut">${ok?"Conseguido":dias==null?"":dias<0?"Fecha pasada":dias==0?"Termina hoy":`Faltan ${dias} días`}</span></div></div>`}).join("")}
-      <form class="card goal new" onsubmit="event.preventDefault();nuevoObj(this)"><b class="gt">Nuevo objetivo</b>
-        <textarea name="titulo" class="crece" rows="1" placeholder="${tipo=="pasos"?"Ej: Conseguir 1 cliente":"Ej: Pasar la evaluación de 50k"}" required oninput="crecer(this)" onkeydown="if(event.key=='Enter'){event.preventDefault();this.form.requestSubmit()}"></textarea>
-        <div class="chips">${[["cantidad","Cantidad"],["pasos","Pasos"],["prog","Progresivo"]].map(([k,t])=>`<button type="button" class="chip seg ${tipo==k?"on":""}" onclick="V.tipoObj='${k}';render()">${t}</button>`).join("")}
-          <span class="mut small" style="align-self:center">${tipo=="pasos"?"Marcas los pasos y el % sube solo.":tipo=="prog"?"Al llegar a un escalón pasas al siguiente.":"Vas apuntando cuánto llevas."}</span></div>
-        ${tipo=="pasos" ? `<textarea name="pasos" class="crece" placeholder="Un paso por línea:&#10;Crear la oferta&#10;Contactar con el cliente&#10;Cerrar la venta" required style="min-height:96px" oninput="crecer(this)"></textarea>`
-          : tipo=="prog" ? `<div class="row" style="flex-wrap:nowrap"><input type="text" name="escalones" placeholder="Escalones: 100, 500, 1000" required inputmode="decimal"><input type="text" name="unidad" placeholder="Unidad (€, kg…)" style="width:130px"></div>`
-          : `<div class="row" style="flex-wrap:nowrap"><input type="number" step="any" inputmode="decimal" name="meta" placeholder="Meta" required><input type="text" name="unidad" placeholder="Unidad ($, kg, libros…)"></div>`}
-        <label class="f" style="margin:0">Fecha límite (opcional)${campoFecha("fecha", "", {opcional:true})}</label><button class="btn pri">Añadir</button></form></div>`;
+      <form class="card goal new" onsubmit="event.preventDefault();guardarObj(this)"><b class="gt">Nuevo objetivo</b>${camposObj()}
+        <button class="btn pri">Añadir</button></form></div>`;
 }
+// campos del formulario (nuevo o editar); al editar se conserva el progreso
+const tipoDe = o => o.pasos ? "pasos" : o.escalones ? "prog" : "cantidad";
+function camposObj(o){
+  const tipo = o ? (V.tipoEdit || tipoDe(o)) : (V.tipoObj || "cantidad"), cambiar = o ? "V.tipoEdit" : "V.tipoObj";
+  const pasos = o?.pasos?.map(x=>x.t).join("\n") || "", escs = o?.escalones?.join(", ") || "", b = V.borrador?.k==(o?.id||"new") ? V.borrador : {};
+  return `<textarea name="titulo" class="crece" rows="1" placeholder="${tipo=="pasos"?"Ej: Conseguir 1 cliente":"Ej: Pasar la evaluación de 50k"}" required oninput="crecer(this)" onkeydown="if(event.key=='Enter'){event.preventDefault();this.form.requestSubmit()}">${esc(b.titulo ?? o?.titulo ?? "")}</textarea>
+    <div class="chips">${[["cantidad","Cantidad"],["pasos","Pasos"],["prog","Progresivo"]].map(([k,t])=>`<button type="button" class="chip seg ${tipo==k?"on":""}" onclick="guardarBorrador(this.form);${cambiar}='${k}';render()">${t}</button>`).join("")}
+      <span class="mut small" style="align-self:center">${tipo=="pasos"?"Marcas los pasos y el % sube solo.":tipo=="prog"?"Al llegar a un escalón pasas al siguiente.":"Vas apuntando cuánto llevas."}</span></div>
+    ${tipo=="pasos" ? `<textarea name="pasos" class="crece" placeholder="Un paso por línea:&#10;Crear la oferta&#10;Contactar con el cliente&#10;Cerrar la venta" required style="min-height:96px" oninput="crecer(this)">${esc(pasos)}</textarea>`
+      : tipo=="prog" ? `<div class="row" style="flex-wrap:nowrap"><input type="text" name="escalones" value="${esc(escs)}" placeholder="Escalones: 100, 500, 1000" required inputmode="decimal"><input type="text" name="unidad" value="${esc(o?.unidad||"")}" placeholder="Unidad (€, kg…)" style="width:130px"></div>`
+      : `<div class="row" style="flex-wrap:nowrap"><input type="number" step="any" inputmode="decimal" name="meta" value="${esc(o?.meta??"")}" placeholder="Meta" required><input type="text" name="unidad" value="${esc(o?.unidad||"")}" placeholder="Unidad ($, kg, libros…)"></div>`}
+    <label class="f" style="margin:0">Fecha límite (opcional)${campoFecha("fecha", b.fecha ?? o?.fecha ?? "", {opcional:true})}</label>`;
+}
+function editarObj(id){ V.editObj=id; V.tipoEdit=null; V.borrador=null; render(); const t=document.querySelector(`.goal.edit textarea[name=titulo]`); if(t){ crecer(t); t.focus(); } document.querySelectorAll(".goal.edit textarea.crece").forEach(crecer); }
+// al cambiar de tipo no se pierde lo escrito en el título ni la fecha
+function guardarBorrador(f){ V.borrador={k:f.dataset.id||"new", titulo:f.titulo.value, fecha:f.fecha.value}; }
 // escalera: cada escalón es un peldaño que se llena al llegar
 function escalera(o,ei){
   const n=o.escalones.length, act=+o.actual||0;
@@ -1063,13 +1075,18 @@ function confeti(el){
   }
 }
 function crecer(t){ t.style.height="auto"; t.style.height=t.scrollHeight+2+"px"; } // la caja crece con el texto, sin scroll
-async function nuevoObj(f){
-  const base={titulo:f.titulo.value.trim(),fecha:f.fecha.value};
-  if(f.pasos){ const pasos=f.pasos.value.split("\n").map(t=>t.trim()).filter(Boolean).map(t=>({t,hecho:false})); if(!pasos.length) return; await upsert("objetivos",{...base,pasos}); }
-  else if(f.escalones){ const es=[...new Set(f.escalones.value.split(/[^\d.]+/).map(Number).filter(x=>x>0))].sort((a,b)=>a-b);
-    if(!es.length) return alert("Pon al menos un escalón, por ejemplo: 100, 500, 1000"); await upsert("objetivos",{...base,escalones:es,unidad:f.unidad.value.trim(),actual:0,logros:{}}); }
-  else await upsert("objetivos",{...base,meta:+f.meta.value,unidad:f.unidad.value.trim(),actual:0});
-  render(); }
+async function guardarObj(f,id){
+  const viejo=id?S.objetivos.find(x=>x.id==id):null, o={...(id?{id}:{}),titulo:f.titulo.value.trim(),fecha:f.fecha.value}, actual=+viejo?.actual||0;
+  if(f.pasos){ const antes=Object.fromEntries((viejo?.pasos||[]).map(x=>[x.t,x.hecho]));
+    const ts=f.pasos.value.split("\n").map(t=>t.trim()).filter(Boolean), vp=viejo?.pasos||[];
+    // mismo texto = misma marca; si solo has corregido el texto de un paso, conserva la marca de esa línea
+    o.pasos=ts.map((t,i)=>({t,hecho: t in antes ? !!antes[t] : !!(vp[i] && !ts.includes(vp[i].t) && vp[i].hecho)})); if(!o.pasos.length) return; }
+  else if(f.escalones){ o.escalones=[...new Set(f.escalones.value.split(/[^\d.]+/).map(Number).filter(x=>x>0))].sort((a,b)=>a-b);
+    if(!o.escalones.length) return alert("Pon al menos un escalón, por ejemplo: 100, 500, 1000");
+    const fechas={}; (viejo?.escalones||[]).forEach((e,i)=>{ if(viejo.logros?.[i]) fechas[e]=viejo.logros[i]; });
+    o.unidad=f.unidad.value.trim(); o.actual=actual; o.logros={}; o.escalones.forEach((e,i)=>{ const d=fechas[e]||(actual>=e?hoy():null); if(d) o.logros[i]=d; }); }
+  else { o.meta=+f.meta.value; o.unidad=f.unidad.value.trim(); o.actual=actual; }
+  V.editObj=null; V.tipoEdit=null; V.borrador=null; await upsert("objetivos",o); render(); }
 async function cambiarPasos(id,fn){ const o=structuredClone(S.objetivos.find(x=>x.id==id)); fn(o.pasos); await upsert("objetivos",o); render(); }
 const marcarPaso = (id,i,v) => cambiarPasos(id,ps=>ps[i].hecho=v);
 const quitarPaso = (id,i) => cambiarPasos(id,ps=>ps.splice(i,1));

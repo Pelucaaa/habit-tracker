@@ -92,6 +92,7 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
   - **Progresivo**: escalones que vas subiendo (100, 500, 1000 € o 60, 70, 80 kg), separados por comas. Se ven como una **escalera**: el peldaño en el que estás se va llenando y, al llegar, se ilumina, sale un poco de **confeti** y se apunta la fecha. El % es hacia el escalón que toca. Para decimales usa punto (82.5).
   - **Pasos**: una lista de pasos (crear la oferta, contactar, cerrar…), uno por línea. Al marcarlos, el % sube solo. Puedes añadir o quitar pasos en la tarjeta.
 - Fecha límite opcional: aparece ese día en el calendario de Hábitos.
+- **Editar**: el lápiz de cada tarjeta. Puedes cambiar el título, la meta, los pasos, los escalones, la fecha o incluso el tipo. Lo que llevas se conserva: los pasos que no cambias siguen marcados y los escalones ya logrados mantienen su fecha.
 - Al llegar al 100% la tarjeta cambia de color.
 
 ## Finanzas
