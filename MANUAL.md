@@ -87,7 +87,13 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 
 ## Calendario
 
-- Apartado propio en el menú. Cada día muestra el % de hábitos, tus notas, tus **tareas** y la **fecha límite de tus objetivos**. Lo del trading no sale aquí: está en el calendario del Journal.
+- Apartado propio en el menú. Lo del trading no sale aquí: está en el calendario del Journal.
+- Cada día muestra:
+  - Los **hábitos** con barra y número (ej. **3/6** = 3 de 6 hechos).
+  - Tus **tareas** con fecha se añaden solas a su día (las hechas, tachadas). Si hay más de 2, sale "+N tareas más". Las de "Esta semana" sin día no salen.
+  - **Acaba: …** el día de la fecha límite de un objetivo.
+  - Tu nota del día.
+- En el móvil, por espacio, se ve el número de hábitos y unos iconos con cuántas tareas, objetivos o notas hay.
 - Toca un día para ir a Hábitos de ese día: marcar hábitos, escribir la nota o hacer sus tareas.
 
 ## Objetivos

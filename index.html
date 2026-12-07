@@ -134,6 +134,9 @@ tr.click{cursor:pointer;transition:background .15s}tr.click:hover{background:var
 .day .num{font:400 18px/1 var(--serif)}
 .day .note .ic{width:12px;height:12px;vertical-align:-1px}.day .goal-d{color:var(--fg);font-weight:500}
 .day .note{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.day.cd{min-height:104px}.hab-d{display:flex;align-items:center;gap:6px;margin:5px 0 3px}.hab-d .bar{flex:1;height:5px}.hab-d span{font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums}
+.day .t-d{color:var(--fg)}.day .t-d.hecha{color:var(--mut);text-decoration:line-through}.day .mas{font-size:11px}
+.cd-movil{display:none}
 .modal{position:fixed;inset:0;background:rgba(10,10,10,.4);backdrop-filter:blur(3px);display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto;z-index:10;animation:fade .25s}
 @keyframes fade{from{opacity:0;backdrop-filter:blur(0)}}
 .modal .card{width:min(700px,100%);animation:pop .4s var(--ease) both;box-shadow:var(--shadow)}
@@ -359,6 +362,8 @@ input[type=time]::-webkit-calendar-picker-indicator{display:none}
   header{padding:8px 10px;overflow-x:auto;scrollbar-width:none}header::-webkit-scrollbar{display:none}
   header .tab{flex:none}.logo{font-size:20px;margin-right:6px;flex:none}header .zones{display:none}
   .sub{overflow-x:auto;scrollbar-width:none}.sub::-webkit-scrollbar{display:none}.sub .tab{flex:none}
+  .day.cd{min-height:70px;padding:5px}.day.cd .note{display:none}.hab-d{flex-direction:column;align-items:stretch;gap:2px}.hab-d span{font-size:10px;text-align:center}
+  .cd-movil{display:flex;align-items:center;gap:2px;margin-top:3px;color:var(--mut);font-size:10px}.cd-movil .ic{width:11px;height:11px}.cd-movil b{font-weight:500;margin-right:3px}
   .tarea-add{flex-wrap:wrap}.tarea-add>input,.tarea-add>.df{flex:1 1 100%;width:100%}
   .split .home-z{display:none}.split .top{top:18px}.split .top b{font-size:24px}.split .frase-home{font-size:18px;margin-top:6px}
 }
@@ -939,10 +944,14 @@ function calendario(){
 function hCal(){
   const pri=new Date(V.mes+"-01T12:00"), ini=new Date(pri); ini.setDate(1-((pri.getDay()+6)%7));
   const celdas=[...Array(42)].map((_,i)=>{const d=new Date(ini); d.setDate(ini.getDate()+i); const id=hoy(d), p=pctDia(id), n=dia(id).nota, ta=tareasDe(id), ob=S.objetivos.filter(o=>o.fecha==id);
-    return `<div class="day ${id.slice(0,7)!=V.mes?"out":""} ${id==hoy()?"today":""}" onclick="V.dia='${id}';go('habitos')">
-      <div class="num">${d.getDate()}</div>${S.dias[id]?`<div class="bar" style="margin:4px 0"><i style="width:${p}%"></i></div>`:""}
-      ${n?`<div class="note">${ico("note","ic")} ${esc(n)}</div>`:""}
-      ${ta.length?`<div class="note">${ico("task","ic")} ${ta.filter(t=>t.hecha).length}/${ta.length} tareas</div>`:""}${ob.map(o=>`<div class="note goal-d">${ico("target","ic")} ${esc(o.titulo)}</div>`).join("")}</div>`}).join("");
+    const hs=S.cfg.habitos.filter(h=>aplica(h,id)), hh=hs.filter(h=>hd(h,id)).length, verHab=hs.length && (S.dias[id] || id==hoy());
+    return `<div class="day cd ${id.slice(0,7)!=V.mes?"out":""} ${id==hoy()?"today":""}" onclick="V.dia='${id}';go('habitos')">
+      <div class="num">${d.getDate()}</div>
+      ${verHab?`<div class="hab-d" title="${hh} de ${hs.length} hábitos (${p}%)"><div class="bar"><i style="width:${p}%"></i></div><span>${hh}/${hs.length}</span></div>`:""}
+      ${ob.map(o=>`<div class="note goal-d" title="Fecha límite: ${esc(o.titulo)}">${ico("target","ic")} Acaba: ${esc(o.titulo)}</div>`).join("")}
+      ${ta.slice(0,2).map(t=>`<div class="note t-d ${t.hecha?"hecha":""}" title="${esc(t.texto)}">${ico(t.hecha?"ok":"task","ic")} ${esc(t.texto)}</div>`).join("")}${ta.length>2?`<div class="note mas">+${ta.length-2} tarea${ta.length>3?"s":""} más</div>`:""}
+      ${n?`<div class="note" title="${esc(n)}">${ico("note","ic")} ${esc(n)}</div>`:""}
+      <div class="cd-movil">${ob.length?ico("target","ic"):""}${ta.length?`${ico("task","ic")}<b>${ta.length}</b>`:""}${n?ico("note","ic"):""}</div></div>`}).join("");
   return `<div class="row" style="margin:16px 0"><button class="btn" onclick="moverMes(-1)">‹</button>
       <b style="min-width:160px;text-align:center">${pri.toLocaleDateString("es-ES",{month:"long",year:"numeric"}).replace(/^./,c=>c.toUpperCase())}</b>
       <button class="btn" onclick="moverMes(1)">›</button></div>
