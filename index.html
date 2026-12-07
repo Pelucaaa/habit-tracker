@@ -259,7 +259,9 @@ header .tab{padding:7px 10px}
 .esc.hecho{color:inherit;background:var(--soft)}.esc.ahora{color:inherit;border-color:var(--fg);font-weight:500}.esc-sep{font-style:normal;color:var(--mut);font-size:12px}
 .goal.ok .esc{border-color:color-mix(in srgb,var(--bg) 35%,transparent)}.goal.ok .esc.hecho{background:color-mix(in srgb,var(--bg) 12%,transparent)}
 .chip.seg{cursor:pointer;padding:4px 13px;font:inherit;font-size:13px;transition:background .2s,color .2s}.chip.seg.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-.pasos{display:flex;flex-direction:column;gap:2px;margin-top:4px}.paso{display:flex;align-items:center}.paso .chk{flex:1;padding:5px 6px}
+.pasos{display:flex;flex-direction:column;gap:2px;margin-top:4px}.paso{display:flex;align-items:center}.paso{align-items:flex-start}.paso .chk{flex:1;padding:6px;align-items:flex-start;line-height:1.4}.paso .chk input{flex:none;margin-top:1px}.paso .x{margin-top:5px}
+.goal>.row:first-child{flex-wrap:nowrap;align-items:flex-start}.goal>.row:first-child .gt{flex:1}
+textarea.crece{resize:none;overflow:hidden;min-height:0;line-height:1.45}.goal .gt{overflow-wrap:anywhere}
 .paso .chk input:checked+span{text-decoration:line-through;opacity:.55}.paso:hover .x{opacity:1}.pasos form input{margin-top:6px;font-size:14px}
 .goal.ok .chk:hover{background:color-mix(in srgb,var(--bg) 10%,transparent)}.goal.ok .chk input{border-color:color-mix(in srgb,var(--bg) 60%,transparent)}
 .goal.ok .chk input:checked{background:var(--bg);border-color:var(--bg)}.goal.ok .chk input::after{border-color:var(--fg)}
@@ -1014,7 +1016,7 @@ function objetivos(){
   const listos=os.filter(objOk).length, tipo=V.tipoObj||"cantidad";
   return `${hero("objetivos","Objetivos",[`${listos} de ${os.length} conseguidos`])}
     <div class="goals" style="margin-top:22px">${os.map(o=>{const p=pctObj(o), ok=objOk(o), ei=o.escalones?escActual(o):-1, dias=o.fecha?Math.ceil((new Date(o.fecha+"T23:59")-Date.now())/864e5):null;
-      return `<div class="card goal ${ok?"ok":""}" data-id="${o.id}"><div class="row"><b class="gt">${esc(o.titulo)}</b><div style="flex:1"></div><button class="x" title="Borrar" onclick="borrar('objetivos','${o.id}','¿Borrar este objetivo?')">×</button></div>
+      return `<div class="card goal ${ok?"ok":""}" data-id="${o.id}"><div class="row"><b class="gt">${esc(o.titulo)}</b><button class="x" title="Borrar" onclick="borrar('objetivos','${o.id}','¿Borrar este objetivo?')">×</button></div>
         <div class="gp">${p}<small>%</small></div><div class="bar"><i style="width:${p}%"></i></div>
         ${o.pasos ? `<div class="pasos">${o.pasos.map((x,i)=>`<div class="paso"><label class="chk"><input type="checkbox" ${x.hecho?"checked":""} onchange="marcarPaso('${o.id}',${i},this.checked)"><span>${esc(x.t)}</span></label><button class="x" title="Quitar paso" onclick="quitarPaso('${o.id}',${i})">×</button></div>`).join("")}
             <form onsubmit="event.preventDefault();nuevoPaso('${o.id}',this.p)"><input type="text" name="p" placeholder="Añadir paso y pulsa Enter…"></form></div>`
@@ -1024,14 +1026,15 @@ function objetivos(){
         <div class="row small"><span class="mut">${o.pasos?`${o.pasos.filter(x=>x.hecho).length} de ${o.pasos.length} pasos`:o.escalones?`Escalón ${ei<0?o.escalones.length:ei+1} de ${o.escalones.length}`:""}</span><div style="flex:1"></div>
         <span class="mut">${ok?"Conseguido":dias==null?"":dias<0?"Fecha pasada":dias==0?"Termina hoy":`Faltan ${dias} días`}</span></div></div>`}).join("")}
       <form class="card goal new" onsubmit="event.preventDefault();nuevoObj(this)"><b class="gt">Nuevo objetivo</b>
-        <input type="text" name="titulo" placeholder="${tipo=="pasos"?"Ej: Conseguir 1 cliente":"Ej: Pasar la evaluación de 50k"}" required>
+        <textarea name="titulo" class="crece" rows="1" placeholder="${tipo=="pasos"?"Ej: Conseguir 1 cliente":"Ej: Pasar la evaluación de 50k"}" required oninput="crecer(this)" onkeydown="if(event.key=='Enter'){event.preventDefault();this.form.requestSubmit()}"></textarea>
         <div class="chips">${[["cantidad","Cantidad"],["pasos","Pasos"],["prog","Progresivo"]].map(([k,t])=>`<button type="button" class="chip seg ${tipo==k?"on":""}" onclick="V.tipoObj='${k}';render()">${t}</button>`).join("")}
           <span class="mut small" style="align-self:center">${tipo=="pasos"?"Marcas los pasos y el % sube solo.":tipo=="prog"?"Al llegar a un escalón pasas al siguiente.":"Vas apuntando cuánto llevas."}</span></div>
-        ${tipo=="pasos" ? `<textarea name="pasos" placeholder="Un paso por línea:&#10;Crear la oferta&#10;Contactar con el cliente&#10;Cerrar la venta" required style="min-height:96px"></textarea>`
+        ${tipo=="pasos" ? `<textarea name="pasos" class="crece" placeholder="Un paso por línea:&#10;Crear la oferta&#10;Contactar con el cliente&#10;Cerrar la venta" required style="min-height:96px" oninput="crecer(this)"></textarea>`
           : tipo=="prog" ? `<div class="row" style="flex-wrap:nowrap"><input type="text" name="escalones" placeholder="Escalones: 100, 500, 1000" required inputmode="decimal"><input type="text" name="unidad" placeholder="Unidad (€, kg…)" style="width:130px"></div>`
           : `<div class="row" style="flex-wrap:nowrap"><input type="number" step="any" inputmode="decimal" name="meta" placeholder="Meta" required><input type="text" name="unidad" placeholder="Unidad ($, kg, libros…)"></div>`}
         <label class="f" style="margin:0">Fecha límite (opcional)${campoFecha("fecha", "", {opcional:true})}</label><button class="btn pri">Añadir</button></form></div>`;
 }
+function crecer(t){ t.style.height="auto"; t.style.height=t.scrollHeight+2+"px"; } // la caja crece con el texto, sin scroll
 async function nuevoObj(f){
   const base={titulo:f.titulo.value.trim(),fecha:f.fecha.value};
   if(f.pasos){ const pasos=f.pasos.value.split("\n").map(t=>t.trim()).filter(Boolean).map(t=>({t,hecho:false})); if(!pasos.length) return; await upsert("objetivos",{...base,pasos}); }
