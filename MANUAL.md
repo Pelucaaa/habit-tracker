@@ -76,7 +76,6 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 - **Hábitos automáticos** (etiqueta "auto"): se marcan solos con tu journal (por ejemplo "Hice el plan del día antes de operar"). Los días que no operas no cuentan.
 - **Notas del día**: lo que quieras recordar.
 - **Hábitos de la semana** (debajo del día): cada hábito con sus 7 días de la semana que estás viendo.
-- **Calendario**: el % de hábitos de cada día, tus notas, tu R, tus **tareas** y la **fecha límite de tus objetivos**. Haz clic en un día para verlo y editarlo; desde ahí también puedes marcar las tareas de ese día.
 - **Análisis**: hábitos flojos, hábitos fuertes y cómo afectan a tu trading.
 - Los hábitos con aviso del análisis llevan un **puntito** al lado del nombre (rojo si va flojo, verde si va fuerte). Pasa el ratón o tócalo para leer el aviso.
 
@@ -84,7 +83,12 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 
 - Dos listas: **Hoy** y **Esta semana**. Escribe y pulsa **Enter**.
 - Lo que no termines hoy aparece mañana como pendiente.
-- En la lista de **Hoy** puedes cambiar la fecha para planificar otro día. Esas tareas salen en **Próximos días** y en el calendario de Hábitos.
+- En la lista de **Hoy** puedes cambiar la fecha para planificar otro día. Esas tareas salen en **Próximos días** y en el **Calendario**.
+
+## Calendario
+
+- Apartado propio en el menú. Cada día muestra el % de hábitos, tus notas, tus **tareas** y la **fecha límite de tus objetivos**. Lo del trading no sale aquí: está en el calendario del Journal.
+- Toca un día para ir a Hábitos de ese día: marcar hábitos, escribir la nota o hacer sus tareas.
 
 ## Objetivos
 
@@ -92,7 +96,7 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
   - **Cantidad**: una meta con número (3000 $, 12 libros). Cambia el número de lo que llevas o escribe en **+ sumar** lo nuevo y pulsa Enter.
   - **Progresivo**: escalones que vas subiendo (100, 500, 1000 € o 60, 70, 80 kg), separados por comas. Se ven como una **escalera**: el peldaño en el que estás se va llenando y, al llegar, se ilumina, sale un poco de **confeti** y se apunta la fecha. El % es hacia el escalón que toca. Para decimales usa punto (82.5).
   - **Pasos**: una lista de pasos (crear la oferta, contactar, cerrar…), uno por línea. Al marcarlos, el % sube solo. Puedes añadir o quitar pasos en la tarjeta.
-- Fecha límite opcional: aparece ese día en el calendario de Hábitos.
+- Fecha límite opcional: aparece ese día en el **Calendario**.
 - **Editar**: el lápiz de cada tarjeta. Puedes cambiar el título, la meta, los pasos, los escalones, la fecha o incluso el tipo. Lo que llevas se conserva: los pasos que no cambias siguen marcados y los escalones ya logrados mantienen su fecha.
 - Al llegar al 100% la tarjeta cambia de color.
 
@@ -111,6 +115,7 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 
 - Tu tablero de inspiración: **Imagen**, **Texto** grande o **Nota** con chincheta.
 - **Arrastra** para mover, **doble clic** para escribir y la **esquina inferior derecha** para cambiar el tamaño.
+- En el móvil el muro se ve entero, a escala, igual que en el PC.
 - **Girar**: arrastra el botón redondo de arriba a la izquierda (sale al pasar el ratón). Doble clic en él lo deja recto.
 - En las fotos, doble clic encima para escribir un pie de foto.
 

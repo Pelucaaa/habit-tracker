@@ -222,7 +222,7 @@ svg text{fill:var(--mut);font-size:11px}
 header .tab{padding:7px 10px}
 .zones em{font-style:normal}.zones .zs{display:none}
 @media (max-width:1380px){header .tab{font-size:14px;padding:7px 8px;gap:5px}.logo{margin-right:10px}header .zones .zl{display:none}header .zones .zs{display:inline}header .zones{gap:10px}}
-@media (max-width:1180px){header .tab{font-size:0;gap:0}}
+@media (max-width:1260px){header .tab{font-size:0;gap:0}}
 /* reloj */
 .clockfull{position:fixed;inset:0;background:#0b0b0a;color:#f2f1ed;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;animation:fade .5s}
 .bigT{font:400 clamp(120px,22vw,300px)/.9 var(--serif);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
@@ -284,6 +284,8 @@ textarea.crece{resize:none;overflow:hidden;min-height:0;line-height:1.45}.goal .
 .catrow{display:grid;grid-template-columns:110px 1fr auto;gap:10px;align-items:center;padding:6px 0;font-size:14px}
 /* muro */
 .board{position:relative;height:78vh;min-height:560px;border-radius:18px;overflow:hidden;background:#141413 radial-gradient(rgba(255,255,255,.07) 1px,transparent 1px) 0 0/22px 22px;box-shadow:inset 0 2px 30px rgba(0,0,0,.5)}
+.board-in{position:absolute;left:0;top:0;width:100%;transform-origin:0 0}
+.board.escalado{height:auto;min-height:0;aspect-ratio:940/720}.board.escalado .board-in{width:940px}.board.escalado .mi{resize:none}
 .board-vacio{position:absolute;inset:0;display:grid;place-content:center;color:#77756f;font:italic 22px var(--serif)}
 .mi{position:absolute;transform:rotate(var(--rot));cursor:grab;touch-action:none;resize:horizontal;overflow:hidden;min-width:120px;transition:box-shadow .25s,transform .25s var(--ease);animation:pop .45s var(--ease) both}
 .mi:hover{transform:rotate(var(--rot)) scale(1.01)}.mi.girando{transition:none;cursor:grabbing}
@@ -351,11 +353,13 @@ textarea.crece{resize:none;overflow:hidden;min-height:0;line-height:1.45}.goal .
 .dp-link{border:0;background:none;color:var(--fg);font:inherit;font-size:13px;padding:5px 8px;border-radius:7px;cursor:pointer}.dp-link:hover{background:var(--hov)}
 input[type=time]::-webkit-calendar-picker-indicator{display:none}
 .day.sel{border-color:var(--fg);box-shadow:inset 0 0 0 1px var(--fg)}
+.tarea-add{flex-wrap:nowrap}.tarea-add>input{flex:1;min-width:0}.tarea-add>.df{width:170px;flex:none}
 /* móvil */
 @media (max-width:720px){
   header{padding:8px 10px;overflow-x:auto;scrollbar-width:none}header::-webkit-scrollbar{display:none}
   header .tab{flex:none}.logo{font-size:20px;margin-right:6px;flex:none}header .zones{display:none}
   .sub{overflow-x:auto;scrollbar-width:none}.sub::-webkit-scrollbar{display:none}.sub .tab{flex:none}
+  .tarea-add{flex-wrap:wrap}.tarea-add>input,.tarea-add>.df{flex:1 1 100%;width:100%}
   .split .home-z{display:none}.split .top{top:18px}.split .top b{font-size:24px}.split .frase-home{font-size:18px;margin-top:6px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -387,6 +391,7 @@ input[type=time]::-webkit-calendar-picker-indicator{display:none}
   <button class="tab" data-t="journal" onclick="go('journal')" title="Journal"><svg class="ic"><use href="#i-journal"/></svg>Journal</button>
   <button class="tab" data-t="habitos" onclick="go('habitos')" title="Hábitos"><svg class="ic"><use href="#i-habit"/></svg>Hábitos</button>
   <button class="tab" data-t="tareas" onclick="go('tareas')" title="Tareas"><svg class="ic"><use href="#i-task"/></svg>Tareas</button>
+  <button class="tab" data-t="calendario" onclick="go('calendario')" title="Calendario"><svg class="ic"><use href="#i-cal"/></svg>Calendario</button>
   <button class="tab" data-t="objetivos" onclick="go('objetivos')" title="Objetivos"><svg class="ic"><use href="#i-target"/></svg>Objetivos</button>
   <button class="tab" data-t="finanzas" onclick="go('finanzas')" title="Finanzas"><svg class="ic"><use href="#i-money"/></svg>Finanzas</button>
   <button class="tab" data-t="notas" onclick="go('notas')" title="Notas"><svg class="ic"><use href="#i-note"/></svg>Notas</button>
@@ -405,7 +410,7 @@ const DEF = {id:"main",
   errores:["Entré tarde","Moví el stop","FOMO","Cerré antes de tiempo"],
   habitos:[{id:"h1",nombre:"Dormir",tipo:"num",objetivo:7,unidad:"h"},{id:"h2",nombre:"Ejercicio",tipo:"si"},{id:"h3",nombre:"Revisar el plan antes de operar",tipo:"si"}],
   portadas:{homeJournal:"/img/portada-journal.jpg",homeHabitos:"/img/portada-habitos.jpg"},
-  frases:{inicio:"Disciplina hoy, libertad mañana.",journal:"Opera el plan, no la emoción.",habitos:"Somos lo que hacemos cada día.",tareas:"Hecho es mejor que perfecto.",objetivos:"Lo que se mide, mejora.",finanzas:"Cuida el dinero y el dinero te cuidará.",muro:"Hazlo por la versión de ti que imaginas.",guia:"Todo lo que necesitas saber, en un sitio."},
+  frases:{inicio:"Disciplina hoy, libertad mañana.",journal:"Opera el plan, no la emoción.",habitos:"Somos lo que hacemos cada día.",tareas:"Hecho es mejor que perfecto.",objetivos:"Lo que se mide, mejora.",finanzas:"Cuida el dinero y el dinero te cuidará.",muro:"Hazlo por la versión de ti que imaginas.",calendario:"Un día a la vez.",guia:"Todo lo que necesitas saber, en un sitio."},
   riesgo:{limite:2,perdidas:2,cooldown:20}, calc:{pct:40,valorR:"",desde:""}};
 let S = {trades:[], dias:{}, notas:[], tareas:[], objetivos:[], finanzas:[], muro:[], cfg:DEF}, V = {sec:"inicio", jsub:"resumen", hsub:"hoy", dia:hoy(), mes:hoy().slice(0,7), pre:[], filtro:{}, sem:lunes(hoy()), jmes:hoy().slice(0,7), calc:{}, fmes:hoy().slice(0,7), focus:null, crono:null};
 
@@ -452,7 +457,8 @@ function refrescar(){
 }
 addEventListener("online",sync); addEventListener("focus",sync);
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState=="visible") sync(); });
-setInterval(()=>{ if(document.visibilityState=="visible") sync(); refrescar(); }, 30000);
+setInterval(()=>{ if(document.visibilityState=="visible") sync(); refrescar(); }, 15000);
+document.addEventListener("focusout",()=>setTimeout(refrescar,300)); // si llegó algo mientras escribías, se pinta al terminar
 if("serviceWorker" in navigator && isSecureContext) navigator.serviceWorker.register("/sw.js").catch(()=>{});
 
 async function api(path, method="GET", body){
@@ -573,9 +579,9 @@ function render(){
   document.body.classList.toggle("home-on",V.sec=="inicio"||V.sec=="reloj");
   document.querySelectorAll("header .tab").forEach(b=>b.classList.toggle("on",b.dataset.t==V.sec));
   // el inicio va sin .view: su animación con transform rompería el position:fixed
-  $("#app").innerHTML = V.sec=="inicio" ? inicio() : V.sec=="reloj" ? reloj() : `<div class="view">${({journal,habitos,notas,ajustes,tareas,objetivos,finanzas,muro,guia})[V.sec]()}</div>`;
+  $("#app").innerHTML = V.sec=="inicio" ? inicio() : V.sec=="reloj" ? reloj() : `<div class="view">${({journal,habitos,notas,ajustes,tareas,objetivos,finanzas,muro,guia,calendario})[V.sec]()}</div>`;
   tick();
-  calcular(); if(V.sec=="ajustes"){ infoCopia(); infoRed(); }
+  calcular(); if(V.sec=="muro") ajustarMuro(); if(V.sec=="ajustes"){ infoCopia(); infoRed(); }
 }
 function inicio(){
   const h=new Date().getHours(), saludo=h<6?"Buenas noches":h<14?"Buenos días":h<21?"Buenas tardes":"Buenas noches";
@@ -888,7 +894,7 @@ async function borrarTrade(id){ if(!confirm("¿Borrar este trade?")) return; awa
 function habitos(){
   const hs=S.cfg.habitos, top=Math.max(0,...hs.map(racha));
   return `${hero("habitos","Hábitos",[`Hoy: ${hs.filter(h=>hd(h,hoy())).length} de ${hs.length}`,`${ico("flame")} Mejor racha activa: ${top} día${top==1?"":"s"}`])}
-    ${subtabs(V.hsub,[["hoy","Día"],["cal","Calendario"]],"hsub")}${V.hsub=="hoy"?hDia():hCal()}`;
+    ${hDia()}`;
 }
 function moverDia(n){ const d=new Date(V.dia+"T12:00"); d.setDate(d.getDate()+n); V.dia=hoy(d); render(); }
 function hDia(){
@@ -925,19 +931,23 @@ async function guardarDia(d){ S.dias[d.id]=await guardar("dias",d); }
 async function marcar(hid,v){ const d=structuredClone(dia(V.dia)); d.h[hid]=v; S.dias[d.id]=d; render(); await guardarDia(d); }
 async function guardarNota(txt){ const d=structuredClone(dia(V.dia)); d.nota=txt; await guardarDia(d); }
 function moverMes(n){ const d=new Date(V.mes+"-15"); d.setMonth(d.getMonth()+n); V.mes=d.toISOString().slice(0,7); render(); }
+// calendario general: hábitos, notas, tareas y objetivos (lo del trading va en el calendario del Journal)
+function calendario(){
+  const mes=new Date(V.mes+"-01T12:00").toLocaleDateString("es-ES",{month:"long"});
+  return `${hero("calendario","Calendario",[`${S.tareas.filter(t=>!t.semana&&t.fecha?.startsWith(V.mes)).length} tareas en ${mes}`,`${S.objetivos.filter(o=>o.fecha?.startsWith(V.mes)).length} fechas límite`])}${hCal()}`;
+}
 function hCal(){
   const pri=new Date(V.mes+"-01T12:00"), ini=new Date(pri); ini.setDate(1-((pri.getDay()+6)%7));
-  const rDia={}; S.trades.forEach(t=>{const k=t.fecha.slice(0,10); rDia[k]=(rDia[k]||0)+(+t.r||0)});
   const celdas=[...Array(42)].map((_,i)=>{const d=new Date(ini); d.setDate(ini.getDate()+i); const id=hoy(d), p=pctDia(id), n=dia(id).nota, ta=tareasDe(id), ob=S.objetivos.filter(o=>o.fecha==id);
-    return `<div class="day ${id.slice(0,7)!=V.mes?"out":""} ${id==hoy()?"today":""}" onclick="V.dia='${id}';V.hsub='hoy';render()">
+    return `<div class="day ${id.slice(0,7)!=V.mes?"out":""} ${id==hoy()?"today":""}" onclick="V.dia='${id}';go('habitos')">
       <div class="num">${d.getDate()}</div>${S.dias[id]?`<div class="bar" style="margin:4px 0"><i style="width:${p}%"></i></div>`:""}
-      ${rDia[id]!=null?`<div class="${cls(rDia[id])}">${fmtR(rDia[id])}</div>`:""}${n?`<div class="note">${ico("note","ic")} ${esc(n)}</div>`:""}
+      ${n?`<div class="note">${ico("note","ic")} ${esc(n)}</div>`:""}
       ${ta.length?`<div class="note">${ico("task","ic")} ${ta.filter(t=>t.hecha).length}/${ta.length} tareas</div>`:""}${ob.map(o=>`<div class="note goal-d">${ico("target","ic")} ${esc(o.titulo)}</div>`).join("")}</div>`}).join("");
   return `<div class="row" style="margin:16px 0"><button class="btn" onclick="moverMes(-1)">‹</button>
       <b style="min-width:160px;text-align:center">${pri.toLocaleDateString("es-ES",{month:"long",year:"numeric"}).replace(/^./,c=>c.toUpperCase())}</b>
       <button class="btn" onclick="moverMes(1)">›</button></div>
     <div class="cal">${["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"].map(x=>`<div class="h">${x}</div>`).join("")}${celdas}</div>
-    <p class="mut small">Pulsa un día para marcar hábitos o escribir una nota.</p>`;
+    <p class="mut small">Pulsa un día para marcar sus hábitos, escribir una nota o ver sus tareas.</p>`;
 }
 
 function notas(){
@@ -1013,7 +1023,7 @@ function tareas(){
   const hechas=[...hoyL,...semL].filter(t=>t.hecha).length;
   const col=(titulo,lista,tipo,vacio)=>`<div class="card"><div class="row"><h2 style="margin:0">${titulo}</h2><div style="flex:1"></div><span class="mut small">${lista.filter(t=>t.hecha).length} de ${lista.length}</span></div>
     <div class="bar" style="margin:12px 0"><i style="width:${lista.length?100*lista.filter(t=>t.hecha).length/lista.length:0}%"></i></div>
-    <form class="row" style="flex-wrap:nowrap" onsubmit="event.preventDefault();nuevaTarea('${tipo}',this.v,this.f?.value)"><input type="text" name="v" placeholder="Añadir tarea y pulsa Enter…" style="flex:1">${tipo=="hoy"?`${campoFecha("f", hoy(), {w:"170px"})}`:""}</form>
+    <form class="row tarea-add" onsubmit="event.preventDefault();nuevaTarea('${tipo}',this.v,this.f?.value)"><input type="text" name="v" placeholder="Añadir tarea y pulsa Enter…">${tipo=="hoy"?`${campoFecha("f", hoy())}`:""}</form>
     <div class="tasks">${lista.sort((a,b)=>a.hecha-b.hecha).map(t=>`<div class="task ${t.hecha?"done":""}"><label class="chk"><input type="checkbox" ${t.hecha?"checked":""} onchange="hacerTarea('${t.id}',this.checked)"><span>${esc(t.texto)}${!t.semana&&t.fecha<hoy()?` <span class="mut small">· pendiente del ${fechaCorta(t.fecha)}</span>`:""}</span></label>
       <button class="x" title="Borrar" onclick="borrar('tareas','${t.id}')">×</button></div>`).join("")||`<p class="mut small">${vacio}</p>`}</div></div>`;
   return `${hero("tareas","Tareas",[`${hechas} hechas`,`${hoyL.length+semL.length-hechas} pendientes`])}
@@ -1203,8 +1213,15 @@ function muro(){
   return `${hero("muro","Muro",[`${S.muro.length} cosas en tu muro`,"Arrastra para mover · doble clic para escribir · esquina para cambiar tamaño"])}
     <div class="row" style="margin:22px 0 12px"><button class="btn" onclick="elegirMuroImg()">${ico("img")} Imagen</button>
       <button class="btn" onclick="nuevoMuro('texto','Escribe algo grande')">Texto</button><button class="btn" onclick="nuevoMuro('nota','Una nota para ti')">Nota</button></div>
-    <div class="board" id="board">${S.muro.map(itemMuro).join("")||`<p class="board-vacio">Tu muro está vacío. Añade una imagen, un texto o una nota.</p>`}</div>`;
+    <div class="board" id="board"><div class="board-in" id="boardIn">${S.muro.map(itemMuro).join("")}</div>${S.muro.length?"":`<p class="board-vacio">Tu muro está vacío. Añade una imagen, un texto o una nota.</p>`}</div>`;
 }
+// en pantallas estrechas (móvil) el muro se ve entero a escala, igual que en el PC
+const MURO_W=940; // ancho del muro en el PC
+let escalaMuro=1;
+function ajustarMuro(){ const b=$("#board"), i=$("#boardIn"); if(!b||!i) return;
+  escalaMuro=b.clientWidth<760?b.clientWidth/MURO_W:1; i.style.transform=escalaMuro<1?`scale(${escalaMuro})`:"";
+  i.style.height=(b.clientHeight/escalaMuro)+"px"; b.classList.toggle("escalado",escalaMuro<1); }
+addEventListener("resize",ajustarMuro);
 function itemMuro(m){
   const ed=(cl,txt)=>`<div class="${cl}" ondblclick="editarMuro(this)" onblur="guardarTextoMuro('${m.id}',this)">${esc(txt)}</div>`;
   return `<div class="mi ${m.tipo}" data-id="${m.id}" style="left:${m.x}px;top:${m.y}px;width:${m.w}px;z-index:${m.z||1};--rot:${m.rot||0}deg" onpointerdown="arrastrar(event,'${m.id}')"${m.tipo=="img"?` ondblclick="if(!event.target.closest('.cap,button'))editarMuro(this.querySelector('.cap'))"`:""}>
@@ -1212,7 +1229,7 @@ function itemMuro(m){
     <button class="rot" title="Arrastra para girar · doble clic: recto" onpointerdown="girar(event,'${m.id}')" ondblclick="event.stopPropagation();enderezar('${m.id}')">${ico("rot","ic")}</button>
     <button class="x" onpointerdown="event.stopPropagation()" onclick="borrar('muro','${m.id}')">×</button></div>`;
 }
-function hueco(){ const b=$("#board"), w=b?b.clientWidth:900; return {x:Math.round(30+Math.random()*Math.max(40,w-330)), y:Math.round(30+Math.random()*260), rot:Math.round((Math.random()*6-3)*10)/10, z:Date.now()%1e9}; }
+function hueco(){ const b=$("#board"), w=b?Math.min(MURO_W,b.clientWidth/escalaMuro):900; return {x:Math.round(30+Math.random()*Math.max(40,w-330)), y:Math.round(30+Math.random()*260), rot:Math.round((Math.random()*6-3)*10)/10, z:Date.now()%1e9}; }
 async function nuevoMuro(tipo,texto,src){ await upsert("muro",{tipo,texto,src,...hueco(),w:tipo=="img"?260:tipo=="nota"?220:380}); render(); }
 function elegirMuroImg(){ const i=document.createElement("input"); i.type="file"; i.accept="image/*"; i.onchange=async()=>{ if(i.files[0]) nuevoMuro("img","",await subirImg(i.files[0])); }; i.click(); }
 function editarMuro(el){ el.contentEditable="plaintext-only"; el.focus(); }
@@ -1223,7 +1240,7 @@ function arrastrar(e,id){
   if(e.clientX>r.right-18 && e.clientY>r.bottom-18) return; // esquina para cambiar el tamaño
   e.preventDefault(); const m=S.muro.find(x=>x.id==id), x0=e.clientX, y0=e.clientY, mx=m.x, my=m.y;
   m.z=Date.now()%1e9; el.style.zIndex=m.z; el.classList.add("drag");
-  const mover=ev=>{ m.x=Math.max(0,mx+ev.clientX-x0); m.y=Math.max(0,my+ev.clientY-y0); el.style.left=m.x+"px"; el.style.top=m.y+"px"; };
+  const mover=ev=>{ m.x=Math.max(0,mx+(ev.clientX-x0)/escalaMuro); m.y=Math.max(0,my+(ev.clientY-y0)/escalaMuro); el.style.left=m.x+"px"; el.style.top=m.y+"px"; };
   const soltar=()=>{ el.classList.remove("drag"); removeEventListener("pointermove",mover); removeEventListener("pointerup",soltar); upsert("muro",m); };
   addEventListener("pointermove",mover); addEventListener("pointerup",soltar);
 }
@@ -1238,7 +1255,7 @@ function girar(e,id){
 }
 function enderezar(id){ const m=S.muro.find(x=>x.id==id); m.rot=0; document.querySelector(`.mi[data-id="${id}"]`)?.style.setProperty("--rot","0deg"); upsert("muro",m); }
 // guarda el ancho cuando lo cambias con la esquina
-addEventListener("pointerup",()=>document.querySelectorAll(".mi").forEach(el=>{ const m=S.muro.find(x=>x.id==el.dataset.id); if(m && Math.abs(el.offsetWidth-m.w)>2){ m.w=el.offsetWidth; upsert("muro",m); } }));
+addEventListener("pointerup",()=>document.querySelectorAll(".mi").forEach(el=>{ const m=S.muro.find(x=>x.id==el.dataset.id); if(m && Math.abs(el.offsetWidth-m.w)>2 && !el.closest(".escalado")){ m.w=el.offsetWidth; upsert("muro",m); } }));
 
 /* ---------- guía (se lee de MANUAL.md, así siempre está al día) ---------- */
 function md(txt){
@@ -1300,7 +1317,7 @@ function ajustes(){
       <button class="btn" style="margin-top:10px" onclick="S.cfg.habitos.push({id:'h'+Date.now(),nombre:'Nuevo hábito',tipo:'si',objetivo:1,unidad:''});saveCfg();render()">+ Añadir hábito</button></div>
     <h2>Reglas de riesgo</h2><div class="card"><div class="grid">${num("limite","Límite de pérdida diario","R")}${num("perdidas","Pausa tras pérdidas seguidas","pérdidas")}${num("cooldown","Duración de la pausa","min")}${num("maxTrades","Máximo de trades al día","trades")}</div>
       <p class="mut small" style="margin:0">Al llegar al límite, el Journal te dice que hoy se acabó. Tras las pérdidas seguidas, el pre-trade se bloquea durante la pausa.</p></div>
-    <h2>Frases</h2><div class="card">${[["inicio","Inicio"],["journal","Journal"],["habitos","Hábitos"],["tareas","Tareas"],["objetivos","Objetivos"],["finanzas","Finanzas"],["muro","Muro"]].map(([k,t])=>`<label class="f">${t}<input type="text" value="${esc(S.cfg.frases[k])}" onchange="guardarFrase('${k}',this.value)"></label>`).join("")}
+    <h2>Frases</h2><div class="card">${[["inicio","Inicio"],["journal","Journal"],["habitos","Hábitos"],["tareas","Tareas"],["objetivos","Objetivos"],["finanzas","Finanzas"],["muro","Muro"],["calendario","Calendario"]].map(([k,t])=>`<label class="f">${t}<input type="text" value="${esc(S.cfg.frases[k])}" onchange="guardarFrase('${k}',this.value)"></label>`).join("")}
       <p class="mut small" style="margin:0">También puedes hacer clic en la frase directamente para cambiarla.</p></div>
     <h2>Fotos del inicio</h2><div class="grid">${portadas.map(([k,t])=>`<div class="card"><b>${t}</b>
       ${S.cfg.portadas[k]?`<img class="thumb" src="${esc(S.cfg.portadas[k])}"><button class="btn del" style="margin-top:6px" onclick="delete S.cfg.portadas['${k}'];saveCfg();render()">Quitar</button>`:""}
@@ -1399,7 +1416,7 @@ function cargarS(t){
   if(C) sync(); else await sync(); // con datos guardados en el aparato se abre al momento
   if(!C){ $("#app").innerHTML=`<div class="view"><div class="card" style="max-width:520px;margin:15vh auto"><h2 style="margin-top:0">No hay conexión con el PC</h2><p class="mut">La primera vez tienes que abrir la app estando en la wifi de casa y con la app abierta en el PC. Después ya funciona también sin conexión.</p><button class="btn pri" onclick="location.reload()">Reintentar</button></div></div>`; return; }
   cargarS(todoDe(C));
-  S.manual=await red("/manual",{},4000).then(r=>r.ok?r.text():"").catch(()=>"");
+  red("/manual",{},4000).then(r=>r.ok?r.text():"").then(t=>{ if(t) S.manual=t; if(V.sec=="guia") render(); }).catch(()=>{}); // no frena el arranque
   if(!S.cfg.bootcamp) await aplicarBootcamp();
   if(!S.cfg.autoInicial){ S.cfg.autoInicial=true; if(!S.cfg.habitos.some(h=>h.tipo=="auto")) S.cfg.habitos.push({id:"auto1",nombre:"Respeté mis reglas de trading",tipo:"auto",regla:"reglas"}); saveCfg(); }
   S.listo=true; render(); estadoSync();
