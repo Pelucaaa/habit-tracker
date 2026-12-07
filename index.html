@@ -286,15 +286,18 @@ textarea.crece{resize:none;overflow:hidden;min-height:0;line-height:1.45}.goal .
 .board{position:relative;height:78vh;min-height:560px;border-radius:18px;overflow:hidden;background:#141413 radial-gradient(rgba(255,255,255,.07) 1px,transparent 1px) 0 0/22px 22px;box-shadow:inset 0 2px 30px rgba(0,0,0,.5)}
 .board-vacio{position:absolute;inset:0;display:grid;place-content:center;color:#77756f;font:italic 22px var(--serif)}
 .mi{position:absolute;transform:rotate(var(--rot));cursor:grab;touch-action:none;resize:horizontal;overflow:hidden;min-width:120px;transition:box-shadow .25s,transform .25s var(--ease);animation:pop .45s var(--ease) both}
-.mi:hover{transform:rotate(0deg) scale(1.01)}
-.mi.drag{cursor:grabbing;transform:rotate(0) scale(1.04);box-shadow:0 24px 50px rgba(0,0,0,.55);transition:none}
-.mi.img{background:#f4f2ec;padding:10px 10px 6px;box-shadow:0 10px 24px rgba(0,0,0,.45)}
+.mi:hover{transform:rotate(var(--rot)) scale(1.01)}.mi.girando{transition:none;cursor:grabbing}
+.mi.drag{cursor:grabbing;transform:rotate(var(--rot)) scale(1.04);box-shadow:0 24px 50px rgba(0,0,0,.55);transition:none}
+.mi.img{background:#f4f2ec;padding:4px;box-shadow:0 10px 24px rgba(0,0,0,.45)}
 .mi.img img{display:block;width:100%;pointer-events:none}
-.mi .cap{font:italic 17px/1.3 var(--serif);color:#2a2926;text-align:center;min-height:24px;padding:6px 4px 2px;outline:none}
+.mi .cap{font:italic 16px/1.3 var(--serif);color:#2a2926;text-align:center;padding:5px 4px 2px;outline:none}.mi .cap:empty:not([contenteditable=plaintext-only]){padding:0}
+.mi .cap[contenteditable=plaintext-only]{min-height:24px}
 .mi.texto .tx{font:400 44px/1.05 var(--serif);color:#f2f1ed;padding:6px;outline:none;text-shadow:0 2px 12px rgba(0,0,0,.6)}
 .mi.nota{background:#efece2;box-shadow:0 10px 24px rgba(0,0,0,.45)}
 .mi.nota::before{content:"";position:absolute;top:6px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#c23b33;box-shadow:0 2px 3px rgba(0,0,0,.4)}
 .mi.nota .tx{font:400 21px/1.35 var(--serif);color:#1d1c1a;padding:26px 18px 18px;outline:none;min-height:110px}
+.mi .rot{position:absolute;top:2px;left:2px;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.85);color:#55534e;display:grid;place-items:center;cursor:grab;opacity:0;transition:opacity .2s;touch-action:none}
+.mi .rot .ic{width:14px;height:14px}.mi:hover .rot,.mi.girando .rot{opacity:1}.mi .rot:hover{color:#111}
 .mi .x{position:absolute;top:2px;right:2px;color:#77756f;background:rgba(255,255,255,.85);border-radius:50%;width:24px;height:24px;padding:0;font-size:15px}
 .mi [contenteditable=plaintext-only]{cursor:text;box-shadow:inset 0 0 0 1px rgba(127,127,127,.5)}
 .n.auto{display:flex;align-items:center;gap:8px}.na{display:inline-block;width:18px;text-align:center;color:var(--mut)}
@@ -370,7 +373,7 @@ input[type=time]::-webkit-calendar-picker-indicator{display:none}
 <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
 <symbol id="i-money" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5v.01M18 14.5v.01"/></symbol>
 <symbol id="i-wall" viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="9" rx="1"/><rect x="13" y="4" width="8" height="5" rx="1"/><rect x="13" y="11" width="8" height="9" rx="1"/><rect x="3" y="15" width="8" height="5" rx="1"/></symbol>
-<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></symbol><symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></symbol><symbol id="i-rot" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.5h-4.5"/></symbol><symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
 <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 015 0c0 1.7-2.5 2-2.5 3.5M12 17h0"/></symbol>
 <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
@@ -1204,8 +1207,9 @@ function muro(){
 }
 function itemMuro(m){
   const ed=(cl,txt)=>`<div class="${cl}" ondblclick="editarMuro(this)" onblur="guardarTextoMuro('${m.id}',this)">${esc(txt)}</div>`;
-  return `<div class="mi ${m.tipo}" data-id="${m.id}" style="left:${m.x}px;top:${m.y}px;width:${m.w}px;z-index:${m.z||1};--rot:${m.rot||0}deg" onpointerdown="arrastrar(event,'${m.id}')">
+  return `<div class="mi ${m.tipo}" data-id="${m.id}" style="left:${m.x}px;top:${m.y}px;width:${m.w}px;z-index:${m.z||1};--rot:${m.rot||0}deg" onpointerdown="arrastrar(event,'${m.id}')"${m.tipo=="img"?` ondblclick="if(!event.target.closest('.cap,button'))editarMuro(this.querySelector('.cap'))"`:""}>
     ${m.tipo=="img"?`<img src="${esc(m.src)}" draggable="false" alt="">${ed("cap",m.texto||"")}`:ed("tx",m.texto)}
+    <button class="rot" title="Arrastra para girar · doble clic: recto" onpointerdown="girar(event,'${m.id}')" ondblclick="event.stopPropagation();enderezar('${m.id}')">${ico("rot","ic")}</button>
     <button class="x" onpointerdown="event.stopPropagation()" onclick="borrar('muro','${m.id}')">×</button></div>`;
 }
 function hueco(){ const b=$("#board"), w=b?b.clientWidth:900; return {x:Math.round(30+Math.random()*Math.max(40,w-330)), y:Math.round(30+Math.random()*260), rot:Math.round((Math.random()*6-3)*10)/10, z:Date.now()%1e9}; }
@@ -1223,6 +1227,16 @@ function arrastrar(e,id){
   const soltar=()=>{ el.classList.remove("drag"); removeEventListener("pointermove",mover); removeEventListener("pointerup",soltar); upsert("muro",m); };
   addEventListener("pointermove",mover); addEventListener("pointerup",soltar);
 }
+// girar: arrastra el asa alrededor del centro; se guarda el ángulo
+function girar(e,id){
+  e.preventDefault(); e.stopPropagation(); const el=e.currentTarget.closest(".mi"), m=S.muro.find(x=>x.id==id), r=el.getBoundingClientRect();
+  const cx=r.left+r.width/2, cy=r.top+r.height/2, ang=ev=>Math.atan2(ev.clientY-cy,ev.clientX-cx)*180/Math.PI, a0=ang(e), rot0=+m.rot||0;
+  el.classList.add("girando"); m.z=Date.now()%1e9; el.style.zIndex=m.z;
+  const mover=ev=>{ let a=rot0+ang(ev)-a0; a=((a+180)%360+360)%360-180; if(Math.abs(a)<2) a=0; m.rot=Math.round(a*10)/10; el.style.setProperty("--rot",m.rot+"deg"); };
+  const soltar=()=>{ el.classList.remove("girando"); removeEventListener("pointermove",mover); removeEventListener("pointerup",soltar); upsert("muro",m); };
+  addEventListener("pointermove",mover); addEventListener("pointerup",soltar);
+}
+function enderezar(id){ const m=S.muro.find(x=>x.id==id); m.rot=0; document.querySelector(`.mi[data-id="${id}"]`)?.style.setProperty("--rot","0deg"); upsert("muro",m); }
 // guarda el ancho cuando lo cambias con la esquina
 addEventListener("pointerup",()=>document.querySelectorAll(".mi").forEach(el=>{ const m=S.muro.find(x=>x.id==el.dataset.id); if(m && Math.abs(el.offsetWidth-m.w)>2){ m.w=el.offsetWidth; upsert("muro",m); } }));
 

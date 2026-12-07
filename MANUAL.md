@@ -111,6 +111,8 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 
 - Tu tablero de inspiración: **Imagen**, **Texto** grande o **Nota** con chincheta.
 - **Arrastra** para mover, **doble clic** para escribir y la **esquina inferior derecha** para cambiar el tamaño.
+- **Girar**: arrastra el botón redondo de arriba a la izquierda (sale al pasar el ratón). Doble clic en él lo deja recto.
+- En las fotos, doble clic encima para escribir un pie de foto.
 
 ## Reloj
 
