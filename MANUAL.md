@@ -89,7 +89,7 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 
 - Al crear un objetivo eliges el tipo:
   - **Cantidad**: una meta con número (3000 $, 12 libros). Cambia el número de lo que llevas o escribe en **+ sumar** lo nuevo y pulsa Enter.
-  - **Progresivo**: escalones que vas subiendo (100, 500, 1000 € o 60, 70, 80 kg), separados por comas. Apunta lo que llevas: al llegar a un escalón se marca con su fecha y pasas al siguiente. El % es hacia el escalón que toca. Para decimales usa punto (82.5).
+  - **Progresivo**: escalones que vas subiendo (100, 500, 1000 € o 60, 70, 80 kg), separados por comas. Se ven como una **escalera**: el peldaño en el que estás se va llenando y, al llegar, se ilumina, sale un poco de **confeti** y se apunta la fecha. El % es hacia el escalón que toca. Para decimales usa punto (82.5).
   - **Pasos**: una lista de pasos (crear la oferta, contactar, cerrar…), uno por línea. Al marcarlos, el % sube solo. Puedes añadir o quitar pasos en la tarjeta.
 - Fecha límite opcional: aparece ese día en el calendario de Hábitos.
 - Al llegar al 100% la tarjeta cambia de color.
