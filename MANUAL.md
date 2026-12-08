@@ -150,13 +150,23 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 - **Copia de seguridad** (ver abajo).
 
 ### Telegram (Mayordomo)
-- Tu bot **Mayordomo** te escribe tus tareas por Telegram.
-- Por defecto: **lunes a viernes a las 20:00** y **sábado y domingo a las 19:00**, un resumen con lo que te queda de hoy (tareas, semanales, hábitos sin marcar) y lo de mañana. **Sábado y domingo a las 9:00**, las tareas del día.
-- En Configuración → Telegram cambias los días (toca las letras), la hora y el tipo, añades más avisos o los quitas. **Enviar prueba** te manda uno al momento.
-- En el bot también puedes escribir **/hoy** (lo de hoy) o **/resumen** (lo que te queda y lo de mañana).
-- Los hábitos salen todos: ✅ los hechos y ⬜ los que faltan (los automáticos del journal no salen).
-- Los mensajes los manda el PC: solo llegan si está **encendido con la app abierta**. Si lo enciendes tarde, te llega el del día (hasta 4 h tarde), no todos los atrasados.
-- Para conectarlo: mándale **/start** al bot. El token se guarda solo en tu PC, en el archivo **telegram.json** (no se sube a GitHub).
+- Tu bot **Mayordomo** te escribe tus tareas y avisos, y le puedes escribir para apuntar cosas. Lo que apuntes sale en la app al momento (en el móvil, al sincronizar).
+- Escríbele **/menu** para ver todo. También tienes las órdenes en el botón **/** de Telegram. Puedes escribir con o sin barra, en normal:
+  - **Tareas**: `tarea comprar pan` (hoy), `tarea mañana llamar`, `añade tarea 15 de diciembre cita`, `tarea el viernes …`, `tarea semana grabar vídeo`. `hecha comprar pan` la marca.
+  - **Hábitos**: `hecho lectura`, `hecho dormir 7.5` (los de cantidad), `hecho 2` (por número) o `habitos` para marcarlos con botones. `racha` te dice tus rachas.
+  - **Trading**: `trade nq +1.5`, `trade es -1 corto` (añade A, B o C si quieres). Se guarda con la hora y te avisa si toca pausa o límite. Complétalo luego en la app. `no opero noticias` marca el día sin operar.
+  - **Dinero**: `gasto 12 cena`, `ingreso 300 cliente`.
+  - **Recordatorios**: `recuérdame 18:00 llamar`, `recuérdame en 30 min …`, `recuérdame mañana 10:00 …`.
+  - **Nota del día**: `nota dormí mal`.
+  - **Consultas**: `hoy`, `resumen`, `semana`, `objetivos`.
+- **Mensajes con tus tareas** (por defecto): lunes a viernes a las 20:00 y sábado y domingo a las 19:00, un resumen de hoy (tareas, semanales y hábitos con ✅ y ⬜) y lo de mañana. Sábado y domingo a las 9:00, las tareas del día. Cambia días, horas y tipo en Configuración → Telegram. **Enviar prueba** te manda uno al momento.
+- **Avisos** (se activan o quitan en Configuración → Telegram):
+  - **Aperturas**: Londres (10 min antes) y NY AM (15 min antes, para el análisis; te recuerda si no has hecho el plan). No llegan si marcaste "Hoy no opero" o si hay FOMC o bank holiday.
+  - **Riesgo**: pausa tras pérdidas seguidas, límite diario y máximo de trades, con lo que apuntes en la app o en el bot.
+  - **Objetivos**: 7, 3 y 1 día antes de la fecha límite, y el mismo día.
+  - **Resumen de la semana**: domingo a las 20:30 (trading, hábitos, tareas y dinero).
+- Los mensajes los manda el PC: solo llegan si está **encendido con la app abierta**. Si lo enciendes tarde, te llega el del día (hasta 4 h tarde), no los atrasados.
+- Para conectarlo, escríbele cualquier cosa al bot. El token se guarda solo en tu PC, en **telegram.json** (no se sube a GitHub).
 
 ## Móvil (Android)
 

@@ -137,6 +137,7 @@ tr.click{cursor:pointer;transition:background .15s}tr.click:hover{background:var
 .day.cd{min-height:104px}.hab-d{display:flex;align-items:center;gap:6px;margin:5px 0 3px}.hab-d .bar{flex:1;height:5px}.hab-d span{font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums}
 .day .t-d{color:var(--fg);font-weight:500;background:var(--soft);border-left:2px solid var(--fg);border-radius:4px;padding:1px 5px;margin-top:2px}.day .t-d.hecha{color:var(--mut);text-decoration:line-through;border-left-color:var(--line);font-weight:400}.day .mas{font-size:11px}
 .cd-t,.cd-mas{display:none}
+.tg-al{margin:4px 0 0}.tg-al .chk{padding:5px 0;font-size:14px}
 .tg-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}.tg-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .tg-row>input,.tg-row>select{flex:1 1 120px;min-width:0;width:auto!important}.tg-row>.btn{flex:none}.tg-row{padding-bottom:8px;border-bottom:1px solid var(--line)}.tg-row:last-child{border:0}.tg-dias{display:flex;gap:3px;flex-wrap:wrap}.tg-dias button{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--mut);font:inherit;font-size:12px;cursor:pointer;transition:background .15s,color .15s}.tg-dias button.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .day .t-d.fall,.cd-t.fall,.wk-t.fall{color:var(--neg);border-left-color:var(--neg);background:var(--neg-bg)}
@@ -1389,6 +1390,8 @@ function tgHTML(){
   return `<p style="margin-top:0">${estado}</p>${TGI?.error&&!TGI.chat?`<p class="small neg">Error al hablar con Telegram: ${esc(TGI.error)}</p>`:""}
     ${TGI && !TGI.token && !TGI.viejo && !TGI.off ? `<form class="row" onsubmit="event.preventDefault();tgToken(this.t.value)"><input type="text" name="t" placeholder="Pega aquí el token que te dio BotFather" style="flex:1"><button class="btn pri">Guardar</button></form>`:""}
     <label class="chk" style="padding-left:0"><input type="checkbox" ${T.activo?"checked":""} onchange="S.cfg.telegram.activo=this.checked;saveCfg()">Enviarme mensajes</label>
+    <div class="tg-al">${[["aperturas","Aperturas de Londres y NY (lunes a viernes)"],["riesgo","Avisos de riesgo: pausa tras pérdidas, límite diario, máximo de trades"],["objetivos","Objetivos que se acaban (7, 3 y 1 día antes)"],["semanal","Resumen de la semana (domingo, 20:30)"]].map(([k,t])=>`<label class="chk"><input type="checkbox" ${T.alertas?.[k]!==false?"checked":""} onchange="S.cfg.telegram.alertas={...S.cfg.telegram.alertas,${k}:this.checked};saveCfg()">${t}</label>`).join("")}</div>
+    <b class="small" style="display:block;margin-top:10px">Mensajes con tus tareas</b>
     <div class="tg-list">${T.envios.map((e,i)=>`<div class="tg-row">
       <div class="tg-dias">${TG_DIAS.map((d,k)=>`<button class="${e.dias.includes(k)?"on":""}" title="${["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"][k]}" onclick="tgDia(${i},${k})">${d}</button>`).join("")}</div>
       <input type="time" value="${esc(e.hora)}" onchange="S.cfg.telegram.envios[${i}].hora=this.value;saveCfg()" style="width:auto">
@@ -1396,7 +1399,7 @@ function tgHTML(){
       <button class="btn del" title="Quitar" onclick="S.cfg.telegram.envios.splice(${i},1);saveCfg();pintarTg()">×</button></div>`).join("")}</div>
     <div class="row" style="margin-top:10px"><button class="btn" onclick="S.cfg.telegram.envios.push({dias:[0,1,2,3,4],hora:'20:00',tipo:'noche'});saveCfg();pintarTg()">+ Añadir aviso</button>
       ${TGI?.chat?`<button class="btn" onclick="tgPrueba(this,'noche')">Enviar prueba</button>`:""}<span class="small mut" id="tgMsg"></span></div>
-    <p class="mut small" style="margin-bottom:0">Los mensajes los manda el PC: solo llegan si está encendido con la app abierta. Si lo enciendes tarde, te llega el del día (hasta 4 h tarde), no los atrasados. En el bot también puedes escribir /hoy o /resumen.</p>`;
+    <p class="mut small" style="margin-bottom:0">Los mensajes los manda el PC: solo llegan si está encendido con la app abierta. Si lo enciendes tarde, te llega el del día (hasta 4 h tarde), no los atrasados. Escríbele <b>/menu</b> al bot para ver todo lo que puedes apuntar desde Telegram.</p>`;
 }
 function pintarTg(){ const el=$("#tg"); if(el) el.innerHTML=tgHTML(); }
 async function infoTg(forzar){ try{ const r=await red("/api/telegram"); TGI = r.status==404 ? {viejo:true} : await r.json(); }catch(e){ TGI={token:false,chat:false,off:true}; } pintarTg(); if(forzar&&!TGI.chat){ const m=$("#tgMsg"); if(m) m.textContent="Aún no ha llegado tu /start. Espera unos segundos y vuelve a pulsar."; } }
