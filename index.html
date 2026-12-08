@@ -1383,11 +1383,11 @@ let TGI=null;
 const TG_DIAS=["L","M","X","J","V","S","D"], TG_TIPOS={noche:"Resumen + mañana",manana:"Tareas de hoy"};
 function tgHTML(){
   const T=S.cfg.telegram;
-  const estado = !TGI ? `<span class="mut">Comprobando…</span>` : !TGI.token ? `<span class="neg">Falta el token del bot.</span>`
+  const estado = !TGI ? `<span class="mut">Comprobando…</span>` : TGI.viejo ? `<span class="neg">Falta reiniciar la app en el PC (Configuración → Móvil → Cerrar la app y volver a abrirla) para activar el bot.</span>` : TGI.off ? `<span class="neg">No hay conexión con el PC.</span>` : !TGI.token ? `<span class="neg">Falta el token del bot.</span>`
     : !TGI.chat ? `<span>Casi: abre Telegram y mándale <b>/start</b> a ${TGI.bot?`<b>@${esc(TGI.bot)}</b>`:"tu bot"}. <a href="#" onclick="infoTg(true);return false">Ya lo he hecho</a></span>`
     : `<span class="pos">${ico("ok","ic")} Conectado${TGI.bot?` con @${esc(TGI.bot)}`:""}.</span>`;
   return `<p style="margin-top:0">${estado}</p>
-    ${TGI && !TGI.token ? `<form class="row" onsubmit="event.preventDefault();tgToken(this.t.value)"><input type="text" name="t" placeholder="Pega aquí el token que te dio BotFather" style="flex:1"><button class="btn pri">Guardar</button></form>`:""}
+    ${TGI && !TGI.token && !TGI.viejo && !TGI.off ? `<form class="row" onsubmit="event.preventDefault();tgToken(this.t.value)"><input type="text" name="t" placeholder="Pega aquí el token que te dio BotFather" style="flex:1"><button class="btn pri">Guardar</button></form>`:""}
     <label class="chk" style="padding-left:0"><input type="checkbox" ${T.activo?"checked":""} onchange="S.cfg.telegram.activo=this.checked;saveCfg()">Enviarme mensajes</label>
     <div class="tg-list">${T.envios.map((e,i)=>`<div class="tg-row">
       <div class="tg-dias">${TG_DIAS.map((d,k)=>`<button class="${e.dias.includes(k)?"on":""}" title="${["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"][k]}" onclick="tgDia(${i},${k})">${d}</button>`).join("")}</div>
@@ -1399,10 +1399,10 @@ function tgHTML(){
     <p class="mut small" style="margin-bottom:0">Los mensajes los manda el PC: solo llegan si está encendido con la app abierta. Si lo enciendes tarde, te llega el del día (hasta 4 h tarde), no los atrasados. En el bot también puedes escribir /hoy o /resumen.</p>`;
 }
 function pintarTg(){ const el=$("#tg"); if(el) el.innerHTML=tgHTML(); }
-async function infoTg(forzar){ try{ TGI=await (await red("/api/telegram")).json(); }catch(e){ TGI={token:false,chat:false,off:true}; } pintarTg(); if(forzar&&!TGI.chat){ const m=$("#tgMsg"); if(m) m.textContent="Aún no ha llegado tu /start. Espera unos segundos y vuelve a pulsar."; } }
+async function infoTg(forzar){ try{ const r=await red("/api/telegram"); TGI = r.status==404 ? {viejo:true} : await r.json(); }catch(e){ TGI={token:false,chat:false,off:true}; } pintarTg(); if(forzar&&!TGI.chat){ const m=$("#tgMsg"); if(m) m.textContent="Aún no ha llegado tu /start. Espera unos segundos y vuelve a pulsar."; } }
 function tgDia(i,k){ const d=S.cfg.telegram.envios[i].dias; S.cfg.telegram.envios[i].dias = d.includes(k)?d.filter(x=>x!=k):[...d,k].sort(); saveCfg(); pintarTg(); }
 async function tgPost(ruta,datos){ const r=await red("/api/telegram/"+ruta,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(datos||{})}); const j=await r.json(); if(j.error) throw new Error(j.error); return j; }
-async function tgToken(t){ try{ TGI=await tgPost("token",{token:t}); pintarTg(); }catch(e){ pintarTg(); $("#tgMsg").textContent="Ese token no vale: cópialo entero de BotFather."; } }
+async function tgToken(t){ try{ TGI=await tgPost("token",{token:t}); pintarTg(); }catch(e){ pintarTg(); $("#tgMsg").textContent=/401|Unauthorized|Not Found/i.test(e.message)?"Ese token no vale: cópialo entero de BotFather.":"No se pudo: "+e.message; } }
 async function tgPrueba(b,tipo){ b.disabled=true; await saveCfg(); try{ await tgPost("prueba",{tipo}); $("#tgMsg").textContent="Enviado: mira Telegram."; }catch(e){ $("#tgMsg").textContent="No se pudo: "+e.message; } b.disabled=false; }
 async function copiaAhora(b){ b.disabled=true; await saveCfg(); try{ const r=await api("/api/copia","POST",{}); $("#copiaInfo").textContent="Guardada en "+r.ruta; }catch(e){ $("#copiaInfo").textContent="No se pudo: revisa que la carpeta exista."; } b.disabled=false; }
 const enPC = () => ["localhost","127.0.0.1"].includes(location.hostname);
