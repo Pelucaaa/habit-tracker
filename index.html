@@ -1384,9 +1384,9 @@ const TG_DIAS=["L","M","X","J","V","S","D"], TG_TIPOS={noche:"Resumen + mañana"
 function tgHTML(){
   const T=S.cfg.telegram;
   const estado = !TGI ? `<span class="mut">Comprobando…</span>` : TGI.viejo ? `<span class="neg">Falta reiniciar la app en el PC (Configuración → Móvil → Cerrar la app y volver a abrirla) para activar el bot.</span>` : TGI.off ? `<span class="neg">No hay conexión con el PC.</span>` : !TGI.token ? `<span class="neg">Falta el token del bot.</span>`
-    : !TGI.chat ? `<span>Casi: abre Telegram y mándale <b>/start</b> a ${TGI.bot?`<b>@${esc(TGI.bot)}</b>`:"tu bot"}. <a href="#" onclick="infoTg(true);return false">Ya lo he hecho</a></span>`
+    : !TGI.chat ? `<span>Casi: abre Telegram y escríbele <b>/start</b> a ${TGI.bot?`<b>@${esc(TGI.bot)}</b>`:"tu bot"}. <a href="#" onclick="infoTg(true);return false">Ya lo he hecho</a></span>`
     : `<span class="pos">${ico("ok","ic")} Conectado${TGI.bot?` con @${esc(TGI.bot)}`:""}.</span>`;
-  return `<p style="margin-top:0">${estado}</p>
+  return `<p style="margin-top:0">${estado}</p>${TGI?.error&&!TGI.chat?`<p class="small neg">Error al hablar con Telegram: ${esc(TGI.error)}</p>`:""}
     ${TGI && !TGI.token && !TGI.viejo && !TGI.off ? `<form class="row" onsubmit="event.preventDefault();tgToken(this.t.value)"><input type="text" name="t" placeholder="Pega aquí el token que te dio BotFather" style="flex:1"><button class="btn pri">Guardar</button></form>`:""}
     <label class="chk" style="padding-left:0"><input type="checkbox" ${T.activo?"checked":""} onchange="S.cfg.telegram.activo=this.checked;saveCfg()">Enviarme mensajes</label>
     <div class="tg-list">${T.envios.map((e,i)=>`<div class="tg-row">

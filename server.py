@@ -215,18 +215,27 @@ def tg_programados():
 
 def tg_escuchar():
     """Recoge /start (para saber a qué chat escribir) y los comandos /hoy y /resumen."""
-    offset = None
+    offset, listo = None, None
     while True:
         st = tg_leer()
         if not st.get("token"):
             time.sleep(20); continue
         try:
+            if listo != st.get("token"):  # al arrancar: comprueba el bot y quita un posible webhook (si no, no llegan mensajes)
+                yo = tg_api("getMe")
+                tg_api("deleteWebhook")
+                tg_guardar({"bot": yo.get("username"), "error": None})
+                print(time.strftime("%Y-%m-%d %H:%M"), "Telegram: escuchando como @" + str(yo.get("username")))
+                listo = st.get("token")
             for u in tg_api("getUpdates", {"timeout": 25, "offset": offset}, timeout=35):
                 offset = u["update_id"] + 1
                 msg = u.get("message") or {}
                 chat, txt = (msg.get("chat") or {}).get("id"), (msg.get("text") or "").strip().lower()
+                print(time.strftime("%Y-%m-%d %H:%M"), "Telegram: recibido", txt[:20])
                 if not chat: continue
                 mio = tg_leer().get("chat")
+                if not mio and not txt.startswith("/start"):
+                    txt = "/start"  # el primer mensaje que le escribas conecta el bot
                 if txt.startswith("/start"):
                     if mio and mio != chat:
                         tg_enviar("Este bot ya está conectado con otra persona.", chat); continue
@@ -237,7 +246,8 @@ def tg_escuchar():
                 elif chat == mio and txt.startswith("/resumen"):
                     tg_enviar(mensaje("noche"))
         except Exception as e:
-            print("Telegram (escuchar):", e)
+            print(time.strftime("%Y-%m-%d %H:%M"), "Telegram (escuchar):", repr(e))
+            tg_guardar({"error": f"{type(e).__name__}: {e}"})
             time.sleep(30)
 
 class H(BaseHTTPRequestHandler):
@@ -288,7 +298,7 @@ class H(BaseHTTPRequestHandler):
                     return self.responder(f.read(), mimetypes.guess_type(ruta)[0] or "application/octet-stream")
         if a == "api" and b == "telegram":
             st = tg_leer()
-            return self.responder(json.dumps({"token": bool(st.get("token")), "chat": bool(st.get("chat")), "bot": st.get("bot")}, ensure_ascii=False))
+            return self.responder(json.dumps({"token": bool(st.get("token")), "chat": bool(st.get("chat")), "bot": st.get("bot"), "error": st.get("error")}, ensure_ascii=False))
         if a == "api" and b == "copia":
             u = ultima_copia(carpeta_copias())
             return self.responder(json.dumps({"carpeta": carpeta_copias(), "ultima": os.path.getmtime(u) if u else None}))
@@ -334,7 +344,7 @@ class H(BaseHTTPRequestHandler):
                 else:
                     return self.send_error(404)
                 st = tg_leer()
-                return self.responder(json.dumps({"ok": True, "token": bool(st.get("token")), "chat": bool(st.get("chat")), "bot": st.get("bot")}, ensure_ascii=False))
+                return self.responder(json.dumps({"ok": True, "token": bool(st.get("token")), "chat": bool(st.get("chat")), "bot": st.get("bot"), "error": st.get("error")}, ensure_ascii=False))
             except Exception as e:
                 return self.responder(json.dumps({"error": str(e)}, ensure_ascii=False), codigo=400)
         if a == "api" and b == "copia":
