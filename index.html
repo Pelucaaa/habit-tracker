@@ -135,7 +135,14 @@ tr.click{cursor:pointer;transition:background .15s}tr.click:hover{background:var
 .day .note .ic{width:12px;height:12px;vertical-align:-1px}.day .goal-d{color:var(--fg);font-weight:500}
 .day .note{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .day.cd{min-height:104px}.hab-d{display:flex;align-items:center;gap:6px;margin:5px 0 3px}.hab-d .bar{flex:1;height:5px}.hab-d span{font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums}
-.day .t-d{color:var(--fg)}.day .t-d.hecha{color:var(--mut);text-decoration:line-through}.day .mas{font-size:11px}
+.day .t-d{color:var(--fg);font-weight:500;background:var(--soft);border-left:2px solid var(--fg);border-radius:4px;padding:1px 5px;margin-top:2px}.day .t-d.hecha{color:var(--mut);text-decoration:line-through;border-left-color:var(--line);font-weight:400}.day .mas{font-size:11px}
+.cd-t,.cd-mas{display:none}
+.td-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.td-cnt{font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}.td-cnt.ok{color:var(--pos)}
+.td-list{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.td{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--line);border-left:3px solid var(--fg);border-radius:10px;background:var(--soft);cursor:pointer;font-weight:500;transition:background .15s,border-color .2s,opacity .2s;animation:in .35s var(--ease) both}
+.td:hover{background:var(--hov)}.td input{flex:none}.td.hecha{border-left-color:var(--line);opacity:.6;font-weight:400}.td.hecha span{text-decoration:line-through;color:var(--mut)}
+.td-obj{margin-top:10px;font-size:13px}.td-obj .ic{width:13px;height:13px;vertical-align:-2px}
+.nd-tit{display:block;margin-top:18px;font-size:13px;color:var(--mut);font-weight:500}.nd{margin-top:6px;min-height:0;resize:none;overflow:hidden}
 .cd-movil{display:none}
 .modal{position:fixed;inset:0;background:rgba(10,10,10,.4);backdrop-filter:blur(3px);display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto;z-index:10;animation:fade .25s}
 @keyframes fade{from{opacity:0;backdrop-filter:blur(0)}}
@@ -362,7 +369,7 @@ input[type=time]::-webkit-calendar-picker-indicator{display:none}
   header{padding:8px 10px;overflow-x:auto;scrollbar-width:none}header::-webkit-scrollbar{display:none}
   header .tab{flex:none}.logo{font-size:20px;margin-right:6px;flex:none}header .zones{display:none}
   .sub{overflow-x:auto;scrollbar-width:none}.sub::-webkit-scrollbar{display:none}.sub .tab{flex:none}
-  .day.cd{min-height:70px;padding:5px}.day.cd .note{display:none}.hab-d{flex-direction:column;align-items:stretch;gap:2px}.hab-d span{font-size:10px;text-align:center}
+  .day.cd{min-height:70px;padding:5px}.day.cd .note{display:none}.cd-t{display:block;margin-top:3px;font-size:9.5px;line-height:1.25;font-weight:500;color:var(--fg);background:var(--soft);border-left:2px solid var(--fg);border-radius:3px;padding:1px 3px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}.cd-t.hecha{color:var(--mut);text-decoration:line-through;border-left-color:var(--line)}.cd-mas{display:block;font-size:9.5px;color:var(--mut);margin-top:1px}.hab-d{flex-direction:column;align-items:stretch;gap:2px}.hab-d .bar{flex:none;height:4px}.hab-d span{font-size:10px;text-align:center}
   .cd-movil{display:flex;align-items:center;gap:2px;margin-top:3px;color:var(--mut);font-size:10px}.cd-movil .ic{width:11px;height:11px}.cd-movil b{font-weight:500;margin-right:3px}
   .tarea-add{flex-wrap:wrap}.tarea-add>input,.tarea-add>.df{flex:1 1 100%;width:100%}
   .split .home-z{display:none}.split .top{top:18px}.split .top b{font-size:24px}.split .frase-home{font-size:18px;margin-top:6px}
@@ -586,7 +593,7 @@ function render(){
   // el inicio va sin .view: su animación con transform rompería el position:fixed
   $("#app").innerHTML = V.sec=="inicio" ? inicio() : V.sec=="reloj" ? reloj() : `<div class="view">${({journal,habitos,notas,ajustes,tareas,objetivos,finanzas,muro,guia,calendario})[V.sec]()}</div>`;
   tick();
-  calcular(); if(V.sec=="muro") ajustarMuro(); if(V.sec=="ajustes"){ infoCopia(); infoRed(); }
+  calcular(); document.querySelectorAll("textarea.nd").forEach(crecer); if(V.sec=="muro") ajustarMuro(); if(V.sec=="ajustes"){ infoCopia(); infoRed(); }
 }
 function inicio(){
   const h=new Date().getHours(), saludo=h<6?"Buenas noches":h<14?"Buenos días":h<21?"Buenas tardes":"Buenas noches";
@@ -918,9 +925,11 @@ function hDia(){
         :`<label class="chk n" style="padding:0"><input type="checkbox" ${v===true?"checked":""} onchange="marcar('${h.id}',this.checked)">${esc(h.nombre)}${avisoHab(h,ins)}</label>`}
         <span class="streak ${racha(h)>=3?"hot":""}" title="Racha de días seguidos">${ico("flame")} ${racha(h)}</span></div>`}).join(""):`<p class="mut small">Añade tus hábitos en Configuración.</p>`}
       </div>
-      <div class="card"><b>Notas del día</b><textarea style="margin-top:8px;min-height:140px" placeholder="Algo que recordar…" onchange="guardarNota(this.value)">${esc(d.nota)}</textarea>
-        ${tareasDe(V.dia).length?`<b style="display:block;margin-top:14px">Tareas</b>${tareasDe(V.dia).map(t=>`<label class="chk"><input type="checkbox" ${t.hecha?"checked":""} onchange="hacerTarea('${t.id}',this.checked)"><span style="${t.hecha?"text-decoration:line-through;color:var(--mut)":""}">${esc(t.texto)}</span></label>`).join("")}`:""}
-        ${S.objetivos.filter(o=>o.fecha==V.dia).map(o=>`<p class="small">${ico("target","ic")} Fecha límite: <b>${esc(o.titulo)}</b> (${pctObj(o)}%)</p>`).join("")}
+      <div class="card dia-lado">${(()=>{const ta=tareasDe(V.dia), hc=ta.filter(t=>t.hecha).length; return `<div class="td-head"><b>Tareas del día</b>${ta.length?`<span class="td-cnt ${hc==ta.length?"ok":""}">${hc}/${ta.length} hechas</span>`:""}</div>
+        ${ta.length?`<div class="td-list">${ta.sort((a,b)=>a.hecha-b.hecha).map(t=>`<label class="td ${t.hecha?"hecha":""}"><input type="checkbox" ${t.hecha?"checked":""} onchange="hacerTarea('${t.id}',this.checked)"><span>${esc(t.texto)}</span></label>`).join("")}</div>`
+          :`<p class="small mut" style="margin:6px 0 0">Nada para este día. <a href="#" onclick="go('tareas');return false">Añadir tarea</a></p>`}`})()}
+        ${S.objetivos.filter(o=>o.fecha==V.dia).map(o=>`<div class="td-obj">${ico("target","ic")} Acaba hoy: <b>${esc(o.titulo)}</b> <span class="mut">(${pctObj(o)}%)</span></div>`).join("")}
+        <b class="nd-tit">Nota del día</b><textarea class="nd" rows="2" placeholder="Algo que recordar…" oninput="crecer(this)" onchange="guardarNota(this.value)">${esc(d.nota)}</textarea>
         ${tD.length?`<p class="small">Trading: ${tD.length} trade(s) · <span class="${cls(sum(tD.map(t=>+t.r||0)))}">${fmtR(sum(tD.map(t=>+t.r||0)))}</span></p>`:""}</div></div>
     ${semanaHabitos()}
     <h2>Análisis</h2>${lista(ins,"Aún no hay datos suficientes.")}`;
@@ -951,7 +960,7 @@ function hCal(){
       ${ob.map(o=>`<div class="note goal-d" title="Fecha límite: ${esc(o.titulo)}">${ico("target","ic")} Acaba: ${esc(o.titulo)}</div>`).join("")}
       ${ta.slice(0,2).map(t=>`<div class="note t-d ${t.hecha?"hecha":""}" title="${esc(t.texto)}">${ico(t.hecha?"ok":"task","ic")} ${esc(t.texto)}</div>`).join("")}${ta.length>2?`<div class="note mas">+${ta.length-2} tarea${ta.length>3?"s":""} más</div>`:""}
       ${n?`<div class="note" title="${esc(n)}">${ico("note","ic")} ${esc(n)}</div>`:""}
-      <div class="cd-movil">${ob.length?ico("target","ic"):""}${ta.length?`${ico("task","ic")}<b>${ta.length}</b>`:""}${n?ico("note","ic"):""}</div></div>`}).join("");
+      ${ta.length?`<div class="cd-t ${ta.every(t=>t.hecha)?"hecha":""}">${esc(ta.find(t=>!t.hecha)?.texto||ta[0].texto)}</div>${ta.length>1?`<div class="cd-mas">+${ta.length-1}</div>`:""}`:""}<div class="cd-movil">${ob.length?ico("target","ic"):""}${n?ico("note","ic"):""}</div></div>`}).join("");
   return `<div class="row" style="margin:16px 0"><button class="btn" onclick="moverMes(-1)">‹</button>
       <b style="min-width:160px;text-align:center">${pri.toLocaleDateString("es-ES",{month:"long",year:"numeric"}).replace(/^./,c=>c.toUpperCase())}</b>
       <button class="btn" onclick="moverMes(1)">›</button></div>

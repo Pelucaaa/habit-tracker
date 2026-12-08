@@ -74,7 +74,8 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 - **Día**: marca tus hábitos (sí/no o cantidad, como horas de sueño). Cambia de día con las flechas.
 - **Racha** (llama): días seguidos cumpliendo ese hábito.
 - **Hábitos automáticos** (etiqueta "auto"): se marcan solos con tu journal (por ejemplo "Hice el plan del día antes de operar"). Los días que no operas no cuentan.
-- **Notas del día**: lo que quieras recordar.
+- **Tareas del día**: al lado de los hábitos, en tarjetas y con cuántas llevas hechas. Debajo, el objetivo que acabe ese día.
+- **Nota del día**: un apunte corto de cómo fue el día o algo a recordar. Sale en el Calendario. La caja es pequeña y crece al escribir.
 - **Hábitos de la semana** (debajo del día): cada hábito con sus 7 días de la semana que estás viendo.
 - **Análisis**: hábitos flojos, hábitos fuertes y cómo afectan a tu trading.
 - Los hábitos con aviso del análisis llevan un **puntito** al lado del nombre (rojo si va flojo, verde si va fuerte). Pasa el ratón o tócalo para leer el aviso.
@@ -93,7 +94,7 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
   - Tus **tareas** con fecha se añaden solas a su día (las hechas, tachadas). Si hay más de 2, sale "+N tareas más". Las de "Esta semana" sin día no salen.
   - **Acaba: …** el día de la fecha límite de un objetivo.
   - Tu nota del día.
-- En el móvil, por espacio, se ve el número de hábitos y unos iconos con cuántas tareas, objetivos o notas hay.
+- En el móvil, por espacio, se ve la barra con el número de hábitos, la primera tarea pendiente (resaltada, con "+N" si hay más) y un icono si hay objetivo o nota.
 - Toca un día para ir a Hábitos de ese día: marcar hábitos, escribir la nota o hacer sus tareas.
 
 ## Objetivos
