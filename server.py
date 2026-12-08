@@ -161,7 +161,8 @@ def mensaje(tipo, ahora=None):
             try: return v is not None and float(v) >= float(x.get("objetivo") or 0)
             except (TypeError, ValueError): return False
         return v is True
-    sin_hab = [x["nombre"] for x in habs if not hecho(x)]
+    hechos_h = [x for x in habs if hecho(x)]
+    habtxt = (f"\n<b>Hábitos</b> ({len(hechos_h)}/{len(habs)})\n" + "\n".join(("✅ " if hecho(x) else "⬜ ") + e(x.get("nombre", "")) for x in sorted(habs, key=lambda x: not hecho(x)))) if habs else ""
     obj = lambda f: [o for o in t["objetivos"] if o.get("fecha") == f]
     out = []
     if tipo == "manana":
@@ -171,7 +172,7 @@ def mensaje(tipo, ahora=None):
         if atrasadas: out.append(f"\n<b>Pendientes de otros días</b>\n{lista(atrasadas)}")
         if semana: out.append(f"\n<b>Esta semana</b>\n{lista(semana)}")
         for o in obj(h): out.append(f"\n🎯 Hoy acaba: <b>{e(o.get('titulo', ''))}</b>")
-        if habs: out.append(f"\n<b>Hábitos</b>: {e(', '.join(x['nombre'] for x in habs))}")
+        if habtxt: out.append(habtxt)
     else:
         out.append(f"🌙 <b>Resumen de hoy</b>, {fecha_txt(hoy)}")
         hoyl = pend(de(h)) + atrasadas
@@ -180,8 +181,7 @@ def mensaje(tipo, ahora=None):
         elif hechas and len(hechas) == len(de(h)): out.append(f"\n✅ Has hecho todas las tareas de hoy ({len(hechas)}).")
         fall = [x for x in de(h) if x.get("fallida") and not x.get("hecha")]
         if fall: out.append(f"\n<b>Marcadas como no hechas</b>\n{lista(fall)}")
-        if sin_hab: out.append(f"\n<b>Hábitos sin marcar</b>: {e(', '.join(sin_hab))}")
-        elif habs: out.append("\n✅ Todos los hábitos marcados.")
+        if habtxt: out.append(habtxt)
         if semana: out.append(f"\n<b>Esta semana{' (acaba hoy)' if hoy.weekday() == 6 else ''}</b>\n{lista(semana)}")
         manl = pend(de(m_))
         out.append(f"\n📅 <b>Mañana</b>, {fecha_txt(man)}\n{lista(manl)}" if manl else f"\n📅 <b>Mañana</b>: nada apuntado.")
