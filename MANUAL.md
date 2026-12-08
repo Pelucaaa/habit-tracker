@@ -158,6 +158,7 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
   - **Dinero**: `gasto 12 cena`, `ingreso 300 cliente`.
   - **Recordatorios**: `recuérdame 18:00 llamar`, `recuérdame en 30 min …`, `recuérdame mañana 10:00 …`.
   - **Nota del día**: `nota dormí mal`.
+  - **Copia de seguridad**: `copia` (o el botón del menú). Se guarda donde siempre, en la carpeta de copias que tengas en Configuración.
   - **Consultas**: `hoy`, `resumen`, `semana`, `objetivos`.
 - **Mensajes con tus tareas** (por defecto): lunes a viernes a las 20:00 y sábado y domingo a las 19:00, un resumen de hoy (tareas, semanales y hábitos con ✅ y ⬜) y lo de mañana. Sábado y domingo a las 9:00, las tareas del día. Cambia días, horas y tipo en Configuración → Telegram. **Enviar prueba** te manda uno al momento.
 - **Avisos** (se activan o quitan en Configuración → Telegram):

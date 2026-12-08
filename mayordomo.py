@@ -17,6 +17,7 @@ RIESGO_DEF = {"limite": 2, "perdidas": 2, "cooldown": 20, "maxTrades": 2}
 DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 e = html.escape
+HACER_COPIA = None  # server.py pone aquí su función de copia de seguridad
 
 # ---------- archivo telegram.json ----------
 def tg_leer():
@@ -329,10 +330,11 @@ COMANDOS = [("menu", "Todo lo que puedo hacer"), ("hoy", "Lo de hoy"), ("resumen
             ("tarea", "Apuntar tarea: /tarea mañana llamar"), ("hecho", "Marcar hábito: /hecho lectura"),
             ("trade", "Apuntar trade: /trade nq +1.5"), ("gasto", "Apuntar gasto: /gasto 12 cena"),
             ("ingreso", "Apuntar ingreso: /ingreso 300 cliente"), ("recordar", "Recordatorio: /recordar 18:00 llamar"),
-            ("nota", "Nota del día"), ("noopero", "Hoy no opero")]
+            ("nota", "Nota del día"), ("noopero", "Hoy no opero"), ("copia", "Hacer copia de seguridad")]
 BOTONES = {"inline_keyboard": [[{"text": "📋 Hoy", "callback_data": "hoy"}, {"text": "🌙 Resumen", "callback_data": "resumen"}],
                                [{"text": "📊 Semana", "callback_data": "semana"}, {"text": "🎯 Objetivos", "callback_data": "objetivos"}],
-                               [{"text": "🔥 Rachas", "callback_data": "racha"}, {"text": "✅ Marcar hábito", "callback_data": "habitos"}]]}
+                               [{"text": "🔥 Rachas", "callback_data": "racha"}, {"text": "✅ Marcar hábito", "callback_data": "habitos"}],
+                               [{"text": "💾 Copia de seguridad", "callback_data": "copia"}]]}
 
 AYUDA = """🤵 <b>Menú</b>. Escríbeme normal, con o sin barra:
 
@@ -351,6 +353,7 @@ AYUDA = """🤵 <b>Menú</b>. Escríbeme normal, con o sin barra:
 <b>Otros</b>
 • <code>recuérdame 18:00 llamar al gestor</code> (o <code>en 30 min …</code>, <code>mañana 10:00 …</code>)
 • <code>nota hoy dormí mal</code> (nota del día)
+• <code>copia</code> hace una copia de seguridad (donde siempre)
 • <code>hoy</code> · <code>resumen</code> · <code>semana</code> · <code>objetivos</code>
 
 Lo que apuntes aparece en la app al momento (en el móvil, al sincronizar)."""
@@ -399,6 +402,7 @@ def sacar_fecha(txt):
 PATRONES = [  # (orden, expresión). Acepta "/tarea", "tarea", "añade tarea", "apunta la tarea"…
     ("ayuda", r"(ayuda|help|start|comandos|menu|menú|opciones|\?)"),
     ("habitos", r"habitos"),
+    ("copia", r"(?:haz (?:una )?|hacer (?:una )?)?copia(?: de seguridad)?|backup"),
     ("tarea", r"(?:a[nñ]ade|apunta|nueva|crea|pon)?\s*(?:una |la )?tarea:?\s+(.+)"),
     ("hecha", r"(?:he hecho la tarea|tarea hecha|hecha|termine|acabe)\s+(.+)"),
     ("hecho", r"(?:he hecho|hecho|marca|cumplido|ya)\s+(.+)"),
@@ -437,6 +441,12 @@ def responder(texto):
     if orden == "habitos":
         hs, vals = habitos(t), hab_dia(t, h)
         return "Toca uno para marcarlo:", {"inline_keyboard": [[{"text": ("✅ " if hab_hecho(x, vals.get(x["id"])) else "⬜ ") + x["nombre"], "callback_data": "hecho " + str(i + 1)}] for i, x in enumerate(hs) if x.get("tipo") != "num"]}
+    if orden == "copia":
+        if not HACER_COPIA: return "No puedo hacer la copia ahora mismo. Hazla en la app: Configuración → Copia de seguridad."
+        try: ruta = HACER_COPIA()
+        except Exception as ex: return f"❌ No se pudo hacer la copia: {e(str(ex))}\nRevisa que la carpeta de copias de Configuración exista."
+        mb = os.path.getsize(ruta) / 1e6
+        return f"💾 Copia de seguridad hecha ({mb:.1f} MB).\nGuardada en: <code>{e(ruta)}</code>"
     if orden == "hoy": return mensaje("manana")
     if orden == "resumen": return mensaje("noche")
     if orden == "semana": return resumen_semana(t, hoy)

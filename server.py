@@ -84,6 +84,7 @@ def copias_semanales():
 
 # Telegram: todo el bot está en mayordomo.py
 from mayordomo import tg_leer, tg_guardar, tg_api, tg_enviar, mensaje, tg_programados, tg_escuchar
+import mayordomo
 
 class H(BaseHTTPRequestHandler):
     def responder(self, cuerpo, tipo="application/json; charset=utf-8", codigo=200):
@@ -254,6 +255,7 @@ if __name__ == "__main__":
         raise
     db().close()
     threading.Thread(target=copias_semanales, daemon=True).start()
+    mayordomo.HACER_COPIA = hacer_copia  # para el comando "copia" del bot
     threading.Thread(target=tg_programados, daemon=True).start()
     threading.Thread(target=tg_escuchar, daemon=True).start()
     print(time.strftime("%Y-%m-%d %H:%M"), f"App abierta en http://localhost:{PORT} · móvil: http://{ip_local()}:{PORT}")
