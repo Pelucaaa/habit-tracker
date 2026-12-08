@@ -160,6 +160,7 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
   - **Nota del día**: `nota dormí mal`.
   - **Copia de seguridad**: `copia` (o el botón del menú). Se guarda donde siempre, en la carpeta de copias que tengas en Configuración.
   - **Consultas**: `hoy`, `resumen`, `semana`, `objetivos`.
+  - **Ver un día**: `dia 7 de diciembre`, `dia 7/12`, `ayer`, `qué pasó el lunes` o el botón **📅 Ver un día** del menú. Te enseña todo lo de ese día: trades (hora, par, R, nota y errores), plan, hábitos, tareas, nota del día y dinero.
 - **Mensajes con tus tareas** (por defecto): lunes a viernes a las 20:00 y sábado y domingo a las 19:00, un resumen de hoy (tareas, semanales y hábitos con ✅ y ⬜) y lo de mañana. Sábado y domingo a las 9:00, las tareas del día. Cambia días, horas y tipo en Configuración → Telegram. **Enviar prueba** te manda uno al momento.
 - **Avisos** (se activan o quitan en Configuración → Telegram):
   - **Aperturas**: Londres (10 min antes) y NY AM (15 min antes, para el análisis; te recuerda si no has hecho el plan). No llegan si marcaste "Hoy no opero" o si hay FOMC o bank holiday.
