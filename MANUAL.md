@@ -74,7 +74,7 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 - **Día**: marca tus hábitos (sí/no o cantidad, como horas de sueño). Cambia de día con las flechas.
 - **Racha** (llama): días seguidos cumpliendo ese hábito.
 - **Hábitos automáticos** (etiqueta "auto"): se marcan solos con tu journal (por ejemplo "Hice el plan del día antes de operar"). Los días que no operas no cuentan.
-- **Tareas del día**: al lado de los hábitos, en tarjetas y con cuántas llevas hechas. Debajo, el objetivo que acabe ese día.
+- **Tareas del día**: al lado de los hábitos, en tarjetas y con cuántas llevas hechas. Debajo, las de **Esta semana** y el objetivo que acabe ese día.
 - **Nota del día**: un apunte corto de cómo fue el día o algo a recordar. Sale en el Calendario. La caja es pequeña y crece al escribir.
 - **Hábitos de la semana** (debajo del día): cada hábito con sus 7 días de la semana que estás viendo.
 - **Análisis**: hábitos flojos, hábitos fuertes y cómo afectan a tu trading.
@@ -86,12 +86,18 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 - Lo que no termines hoy aparece mañana como pendiente.
 - En la lista de **Hoy** puedes cambiar la fecha para planificar otro día. Esas tareas salen en **Próximos días** y en el **Calendario**.
 
+- **Aviso de tareas sin hacer**: desde las **22:00**, si te queda alguna tarea de hoy, al abrir la app sale un aviso con **!**. También salen las de días pasados que siguen pendientes y, el domingo por la noche, las de la semana.
+  - **Hecha**: la marca como hecha.
+  - **No la hice**: queda apuntada como **no hecha** (en rojo, con ⚠) en su día del Calendario y deja de pasar a los días siguientes. Si luego la haces, márcala y se quita lo rojo.
+  - **Luego**: el aviso vuelve a salir en una hora.
+
 ## Calendario
 
 - Apartado propio en el menú. Lo del trading no sale aquí: está en el calendario del Journal.
 - Cada día muestra:
   - Los **hábitos** con barra y número (ej. **3/6** = 3 de 6 hechos).
-  - Tus **tareas** con fecha se añaden solas a su día (las hechas, tachadas). Si hay más de 2, sale "+N tareas más". Las de "Esta semana" sin día no salen.
+  - Tus **tareas** con fecha se añaden solas a su día (las hechas, tachadas; las no hechas, en rojo). Si hay más de 2, sale "+N tareas más".
+  - Las tareas de **Esta semana** salen en una franja encima de su semana, con cuántas llevas.
   - **Acaba: …** el día de la fecha límite de un objetivo.
   - Tu nota del día.
 - En el móvil, por espacio, se ve la barra con el número de hábitos, la primera tarea pendiente (resaltada, con "+N" si hay más) y un icono si hay objetivo o nota.

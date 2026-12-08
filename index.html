@@ -137,6 +137,12 @@ tr.click{cursor:pointer;transition:background .15s}tr.click:hover{background:var
 .day.cd{min-height:104px}.hab-d{display:flex;align-items:center;gap:6px;margin:5px 0 3px}.hab-d .bar{flex:1;height:5px}.hab-d span{font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums}
 .day .t-d{color:var(--fg);font-weight:500;background:var(--soft);border-left:2px solid var(--fg);border-radius:4px;padding:1px 5px;margin-top:2px}.day .t-d.hecha{color:var(--mut);text-decoration:line-through;border-left-color:var(--line);font-weight:400}.day .mas{font-size:11px}
 .cd-t,.cd-mas{display:none}
+.day .t-d.fall,.cd-t.fall,.wk-t.fall{color:var(--neg);border-left-color:var(--neg);background:var(--neg-bg)}
+.wk{grid-column:1/-1;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 8px;border:1px dashed var(--line);border-radius:10px;font-size:12px;cursor:pointer;transition:background .15s}.wk:hover{background:var(--hov)}
+.wk-l{color:var(--mut);font-variant-numeric:tabular-nums;margin-right:2px}.wk-t{background:var(--soft);border-left:2px solid var(--fg);border-radius:4px;padding:1px 6px;font-weight:500;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wk-t.hecha{color:var(--mut);text-decoration:line-through;border-left-color:var(--line);font-weight:400}
+.td.fall{border-left-color:var(--neg)}.no-h{font-style:normal;font-size:11px;color:var(--neg);margin-left:auto;white-space:nowrap;display:inline-flex;align-items:center;gap:3px}.no-h .ic{width:12px;height:12px}
+.pend{width:min(520px,100%)!important}.pend-ex{flex:none;width:34px;height:34px;border-radius:50%;background:var(--fg);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:18px;animation:pop .5s var(--ease) both}
+.pend-list{display:flex;flex-direction:column;gap:8px;margin-top:16px}.pend-t{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-left:3px solid var(--fg);border-radius:10px;background:var(--soft)}.pend-t>div{flex:1;min-width:0}.pend-t .btn{flex:none;padding:6px 10px;font-size:13px}
 .td-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.td-cnt{font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}.td-cnt.ok{color:var(--pos)}
 .td-list{display:flex;flex-direction:column;gap:6px;margin-top:10px}
 .td{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--line);border-left:3px solid var(--fg);border-radius:10px;background:var(--soft);cursor:pointer;font-weight:500;transition:background .15s,border-color .2s,opacity .2s;animation:in .35s var(--ease) both}
@@ -369,7 +375,7 @@ input[type=time]::-webkit-calendar-picker-indicator{display:none}
   header{padding:8px 10px;overflow-x:auto;scrollbar-width:none}header::-webkit-scrollbar{display:none}
   header .tab{flex:none}.logo{font-size:20px;margin-right:6px;flex:none}header .zones{display:none}
   .sub{overflow-x:auto;scrollbar-width:none}.sub::-webkit-scrollbar{display:none}.sub .tab{flex:none}
-  .day.cd{min-height:70px;padding:5px}.day.cd .note{display:none}.cd-t{display:block;margin-top:3px;font-size:9.5px;line-height:1.25;font-weight:500;color:var(--fg);background:var(--soft);border-left:2px solid var(--fg);border-radius:3px;padding:1px 3px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}.cd-t.hecha{color:var(--mut);text-decoration:line-through;border-left-color:var(--line)}.cd-mas{display:block;font-size:9.5px;color:var(--mut);margin-top:1px}.hab-d{flex-direction:column;align-items:stretch;gap:2px}.hab-d .bar{flex:none;height:4px}.hab-d span{font-size:10px;text-align:center}
+  .day.cd{min-height:70px;padding:5px}.day.cd .note{display:none}.cd-t{display:block;margin-top:3px;font-size:9.5px;line-height:1.25;font-weight:500;color:var(--fg);background:var(--soft);border-left:2px solid var(--fg);border-radius:3px;padding:1px 3px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}.cd-t.hecha{color:var(--mut);text-decoration:line-through;border-left-color:var(--line)}.cd-mas{display:block;font-size:9.5px;color:var(--mut);margin-top:1px}.wk{font-size:11px;padding:5px 6px}.pend-t{flex-wrap:wrap}.pend-t>div{flex:1 1 100%}.pend-t .btn{flex:1}.hab-d{flex-direction:column;align-items:stretch;gap:2px}.hab-d .bar{flex:none;height:4px}.hab-d span{font-size:10px;text-align:center}
   .cd-movil{display:flex;align-items:center;gap:2px;margin-top:3px;color:var(--mut);font-size:10px}.cd-movil .ic{width:11px;height:11px}.cd-movil b{font-weight:500;margin-right:3px}
   .tarea-add{flex-wrap:wrap}.tarea-add>input,.tarea-add>.df{flex:1 1 100%;width:100%}
   .split .home-z{display:none}.split .top{top:18px}.split .top b{font-size:24px}.split .frase-home{font-size:18px;margin-top:6px}
@@ -468,7 +474,8 @@ function refrescar(){
   if(!refrescoPendiente || escribiendo) return; refrescoPendiente=false; cargarS(todoDe(C)); render();
 }
 addEventListener("online",sync); addEventListener("focus",sync);
-document.addEventListener("visibilitychange",()=>{ if(document.visibilityState=="visible") sync(); });
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState=="visible"){ sync(); setTimeout(revisarPendientes,1500); } });
+setInterval(()=>{ if(document.visibilityState=="visible") revisarPendientes(); }, 60000);
 setInterval(()=>{ if(document.visibilityState=="visible") sync(); refrescar(); }, 15000);
 document.addEventListener("focusout",()=>setTimeout(refrescar,300)); // si llegó algo mientras escribías, se pinta al terminar
 if("serviceWorker" in navigator && isSecureContext) navigator.serviceWorker.register("/sw.js").catch(()=>{});
@@ -926,14 +933,16 @@ function hDia(){
         <span class="streak ${racha(h)>=3?"hot":""}" title="Racha de días seguidos">${ico("flame")} ${racha(h)}</span></div>`}).join(""):`<p class="mut small">Añade tus hábitos en Configuración.</p>`}
       </div>
       <div class="card dia-lado">${(()=>{const ta=tareasDe(V.dia), hc=ta.filter(t=>t.hecha).length; return `<div class="td-head"><b>Tareas del día</b>${ta.length?`<span class="td-cnt ${hc==ta.length?"ok":""}">${hc}/${ta.length} hechas</span>`:""}</div>
-        ${ta.length?`<div class="td-list">${ta.sort((a,b)=>a.hecha-b.hecha).map(t=>`<label class="td ${t.hecha?"hecha":""}"><input type="checkbox" ${t.hecha?"checked":""} onchange="hacerTarea('${t.id}',this.checked)"><span>${esc(t.texto)}</span></label>`).join("")}</div>`
-          :`<p class="small mut" style="margin:6px 0 0">Nada para este día. <a href="#" onclick="go('tareas');return false">Añadir tarea</a></p>`}`})()}
+        ${ta.length?`<div class="td-list">${ta.sort((a,b)=>a.hecha-b.hecha).map(tdCard).join("")}</div>`
+          :`<p class="small mut" style="margin:6px 0 0">Nada para este día. <a href="#" onclick="go('tareas');return false">Añadir tarea</a></p>`}
+        ${(()=>{const sm=S.tareas.filter(t=>t.semana==lunes(V.dia)); return sm.length?`<div class="td-head" style="margin-top:16px"><b class="small">Esta semana</b><span class="td-cnt">${sm.filter(t=>t.hecha).length}/${sm.length}</span></div><div class="td-list">${sm.sort((a,b)=>a.hecha-b.hecha).map(tdCard).join("")}</div>`:""})()}`})()}
         ${S.objetivos.filter(o=>o.fecha==V.dia).map(o=>`<div class="td-obj">${ico("target","ic")} Acaba hoy: <b>${esc(o.titulo)}</b> <span class="mut">(${pctObj(o)}%)</span></div>`).join("")}
         <b class="nd-tit">Nota del día</b><textarea class="nd" rows="2" placeholder="Algo que recordar…" oninput="crecer(this)" onchange="guardarNota(this.value)">${esc(d.nota)}</textarea>
         ${tD.length?`<p class="small">Trading: ${tD.length} trade(s) · <span class="${cls(sum(tD.map(t=>+t.r||0)))}">${fmtR(sum(tD.map(t=>+t.r||0)))}</span></p>`:""}</div></div>
     ${semanaHabitos()}
     <h2>Análisis</h2>${lista(ins,"Aún no hay datos suficientes.")}`;
 }
+const tdCard = t => `<label class="td ${t.hecha?"hecha":""} ${t.fallida&&!t.hecha?"fall":""}"><input type="checkbox" ${t.hecha?"checked":""} onchange="hacerTarea('${t.id}',this.checked)"><span>${esc(t.texto)}</span>${t.fallida&&!t.hecha?`<em class="no-h">${ico("warn","ic")} No hecha</em>`:""}</label>`;
 function semanaHabitos(){
   const hs=S.cfg.habitos, dias=[...Array(7)].map((_,i)=>{const d=new Date(lunes(V.dia)+"T12:00"); d.setDate(d.getDate()+i); return hoy(d)});
   return `<h2>Hábitos de la semana</h2><div class="card">${hs.map(h=>`<div class="habit"><span class="n">${esc(h.nombre)}</span>
@@ -950,17 +959,20 @@ function calendario(){
   const mes=new Date(V.mes+"-01T12:00").toLocaleDateString("es-ES",{month:"long"});
   return `${hero("calendario","Calendario",[`${S.tareas.filter(t=>!t.semana&&t.fecha?.startsWith(V.mes)).length} tareas en ${mes}`,`${S.objetivos.filter(o=>o.fecha?.startsWith(V.mes)).length} fechas límite`])}${hCal()}`;
 }
+// tareas de "Esta semana": una franja encima de su semana
+function franjaSemana(L){ const sm=S.tareas.filter(t=>t.semana==L); if(!sm.length) return "";
+  return `<div class="wk" onclick="go('tareas')" title="Tareas de esta semana"><span class="wk-l">Semana · ${sm.filter(t=>t.hecha).length}/${sm.length}</span>${sm.sort((a,b)=>a.hecha-b.hecha).map(t=>`<span class="wk-t ${t.hecha?"hecha":t.fallida?"fall":""}">${t.fallida&&!t.hecha?"! ":""}${esc(t.texto)}</span>`).join("")}</div>`; }
 function hCal(){
   const pri=new Date(V.mes+"-01T12:00"), ini=new Date(pri); ini.setDate(1-((pri.getDay()+6)%7));
   const celdas=[...Array(42)].map((_,i)=>{const d=new Date(ini); d.setDate(ini.getDate()+i); const id=hoy(d), p=pctDia(id), n=dia(id).nota, ta=tareasDe(id), ob=S.objetivos.filter(o=>o.fecha==id);
     const hs=S.cfg.habitos.filter(h=>aplica(h,id)), hh=hs.filter(h=>hd(h,id)).length, verHab=hs.length && (S.dias[id] || id==hoy());
-    return `<div class="day cd ${id.slice(0,7)!=V.mes?"out":""} ${id==hoy()?"today":""}" onclick="V.dia='${id}';go('habitos')">
+    return `${i%7==0?franjaSemana(id):""}<div class="day cd ${id.slice(0,7)!=V.mes?"out":""} ${id==hoy()?"today":""}" onclick="V.dia='${id}';go('habitos')">
       <div class="num">${d.getDate()}</div>
       ${verHab?`<div class="hab-d" title="${hh} de ${hs.length} hábitos (${p}%)"><div class="bar"><i style="width:${p}%"></i></div><span>${hh}/${hs.length}</span></div>`:""}
       ${ob.map(o=>`<div class="note goal-d" title="Fecha límite: ${esc(o.titulo)}">${ico("target","ic")} Acaba: ${esc(o.titulo)}</div>`).join("")}
-      ${ta.slice(0,2).map(t=>`<div class="note t-d ${t.hecha?"hecha":""}" title="${esc(t.texto)}">${ico(t.hecha?"ok":"task","ic")} ${esc(t.texto)}</div>`).join("")}${ta.length>2?`<div class="note mas">+${ta.length-2} tarea${ta.length>3?"s":""} más</div>`:""}
+      ${ta.slice(0,2).map(t=>`<div class="note t-d ${t.hecha?"hecha":t.fallida?"fall":""}" title="${esc(t.texto)}${t.fallida&&!t.hecha?" (no hecha)":""}">${ico(t.hecha?"ok":t.fallida?"warn":"task","ic")} ${esc(t.texto)}</div>`).join("")}${ta.length>2?`<div class="note mas">+${ta.length-2} tarea${ta.length>3?"s":""} más</div>`:""}
       ${n?`<div class="note" title="${esc(n)}">${ico("note","ic")} ${esc(n)}</div>`:""}
-      ${ta.length?`<div class="cd-t ${ta.every(t=>t.hecha)?"hecha":""}">${esc(ta.find(t=>!t.hecha)?.texto||ta[0].texto)}</div>${ta.length>1?`<div class="cd-mas">+${ta.length-1}</div>`:""}`:""}<div class="cd-movil">${ob.length?ico("target","ic"):""}${n?ico("note","ic"):""}</div></div>`}).join("");
+      ${ta.length?(()=>{const t0=ta.find(t=>!t.hecha)||ta[0]; return `<div class="cd-t ${t0.hecha?"hecha":t0.fallida?"fall":""}">${t0.fallida&&!t0.hecha?"! ":""}${esc(t0.texto)}</div>`})()+`${ta.length>1?`<div class="cd-mas">+${ta.length-1}</div>`:""}`:""}<div class="cd-movil">${ob.length?ico("target","ic"):""}${n?ico("note","ic"):""}</div></div>`}).join("");
   return `<div class="row" style="margin:16px 0"><button class="btn" onclick="moverMes(-1)">‹</button>
       <b style="min-width:160px;text-align:center">${pri.toLocaleDateString("es-ES",{month:"long",year:"numeric"}).replace(/^./,c=>c.toUpperCase())}</b>
       <button class="btn" onclick="moverMes(1)">›</button></div>
@@ -1036,20 +1048,34 @@ function pausarFoco(){ const f=V.focus; if(f.pausa!=null){ f.fin=Date.now()+f.pa
 /* ---------- tareas ---------- */
 function tareas(){
   const L=lunes(hoy());
-  const hoyL=S.tareas.filter(t=>!t.semana && (t.fecha==hoy() || (t.fecha<hoy() && !t.hecha)));
+  const hoyL=S.tareas.filter(t=>!t.semana && (t.fecha==hoy() || (t.fecha<hoy() && !t.hecha && !t.fallida)));
   const semL=S.tareas.filter(t=>t.semana==L);
   const hechas=[...hoyL,...semL].filter(t=>t.hecha).length;
   const col=(titulo,lista,tipo,vacio)=>`<div class="card"><div class="row"><h2 style="margin:0">${titulo}</h2><div style="flex:1"></div><span class="mut small">${lista.filter(t=>t.hecha).length} de ${lista.length}</span></div>
     <div class="bar" style="margin:12px 0"><i style="width:${lista.length?100*lista.filter(t=>t.hecha).length/lista.length:0}%"></i></div>
     <form class="row tarea-add" onsubmit="event.preventDefault();nuevaTarea('${tipo}',this.v,this.f?.value)"><input type="text" name="v" placeholder="Añadir tarea y pulsa Enter…">${tipo=="hoy"?`${campoFecha("f", hoy())}`:""}</form>
-    <div class="tasks">${lista.sort((a,b)=>a.hecha-b.hecha).map(t=>`<div class="task ${t.hecha?"done":""}"><label class="chk"><input type="checkbox" ${t.hecha?"checked":""} onchange="hacerTarea('${t.id}',this.checked)"><span>${esc(t.texto)}${!t.semana&&t.fecha<hoy()?` <span class="mut small">· pendiente del ${fechaCorta(t.fecha)}</span>`:""}</span></label>
+    <div class="tasks">${lista.sort((a,b)=>a.hecha-b.hecha).map(t=>`<div class="task ${t.hecha?"done":""}"><label class="chk"><input type="checkbox" ${t.hecha?"checked":""} onchange="hacerTarea('${t.id}',this.checked)"><span>${esc(t.texto)}${!t.semana&&t.fecha<hoy()?` <span class="mut small">· pendiente del ${fechaCorta(t.fecha)}</span>`:""}${t.fallida&&!t.hecha?` <em class="no-h">${ico("warn","ic")} No hecha</em>`:""}</span></label>
       <button class="x" title="Borrar" onclick="borrar('tareas','${t.id}')">×</button></div>`).join("")||`<p class="mut small">${vacio}</p>`}</div></div>`;
   return `${hero("tareas","Tareas",[`${hechas} hechas`,`${hoyL.length+semL.length-hechas} pendientes`])}
     <div class="two" style="margin-top:22px">${col("Hoy",hoyL,"hoy","Nada para hoy. Añade lo primero que tengas que hacer.")}${col("Esta semana",semL,"semana","Nada esta semana.")}</div>
     ${(()=>{const fut=S.tareas.filter(t=>!t.semana&&t.fecha>hoy()).sort((a,b)=>a.fecha<b.fecha?-1:1); return fut.length?`<h2>Próximos días</h2><div class="card">${fut.map(t=>`<div class="task"><label class="chk"><input type="checkbox" ${t.hecha?"checked":""} onchange="hacerTarea('${t.id}',this.checked)"><span>${esc(t.texto)} <span class="mut small">· ${fechaCorta(t.fecha)}</span></span></label><button class="x" onclick="borrar('tareas','${t.id}')">×</button></div>`).join("")}</div>`:""})()}`;
 }
 async function nuevaTarea(tipo,inp,f){ const v=inp.value.trim(); if(!v) return; await upsert("tareas",{texto:v,hecha:false,fecha:f||hoy(),...(tipo=="semana"?{semana:lunes(hoy())}:{})}); render(); setTimeout(()=>document.querySelectorAll(".card form input[name=v]")[tipo=="semana"?1:0]?.focus()); }
-async function hacerTarea(id,v){ const t=S.tareas.find(x=>x.id==id); t.hecha=v; if(v && !t.semana) t.fecha=hoy(); render(); await upsert("tareas",t); }
+async function hacerTarea(id,v){ const t=S.tareas.find(x=>x.id==id); t.hecha=v; if(v){ delete t.fallida; if(!t.semana) t.fecha=hoy(); } render(); await upsert("tareas",t); }
+// aviso de tareas sin hacer: por la noche (desde las 22:00) o si quedó alguna de días o semanas pasadas
+function tareasSinCerrar(){ const h=new Date().getHours(), L=lunes(hoy()), dom=new Date().getDay()==0;
+  return S.tareas.filter(t=>!t.hecha && !t.fallida && (t.semana ? (t.semana<L || (t.semana==L && dom && h>=22)) : (t.fecha<hoy() || (t.fecha==hoy() && h>=22)))); }
+function revisarPendientes(forzar){
+  if(!S.listo || V.sec=="reloj") return; const pend=tareasSinCerrar(); if(!pend.length){ if($("#modal .pend")) cerrar(); return; }
+  let hasta=0; try{ hasta=+localStorage.getItem("me-aviso-tareas")||0 }catch(e){}
+  if(!forzar && (Date.now()<hasta || $(".modal"))) return;
+  $("#modal").innerHTML=`<div class="modal" onclick="if(event.target==this)posponerAviso()"><div class="card pend"><div class="row" style="flex-wrap:nowrap"><span class="pend-ex">!</span><div><h2 style="margin:0">Tareas sin hacer</h2><p class="mut small" style="margin:2px 0 0">Ciérralas: si no la hiciste, queda apuntado.</p></div></div>
+    <div class="pend-list">${pend.map(t=>`<div class="pend-t"><div><b>${esc(t.texto)}</b><div class="mut small">${t.semana?`Semana del ${fechaCorta(t.semana)}`:t.fecha==hoy()?"Hoy":fechaCorta(t.fecha)}</div></div>
+      <button class="btn" onclick="cerrarTarea('${t.id}',false)">No la hice</button><button class="btn pri" onclick="cerrarTarea('${t.id}',true)">${ico("ok","ic")} Hecha</button></div>`).join("")}</div>
+    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" onclick="posponerAviso()">Luego</button></div></div></div>`;
+}
+function posponerAviso(){ try{ localStorage.setItem("me-aviso-tareas", Date.now()+60*60e3) }catch(e){} cerrar(); }
+async function cerrarTarea(id,hecha){ const t=S.tareas.find(x=>x.id==id); if(hecha){ t.hecha=true; delete t.fallida; } else { t.fallida=true; } await upsert("tareas",t); render(); revisarPendientes(true); }
 
 /* ---------- objetivos ---------- */
 // dos tipos: cantidad (300 €, 12 libros) o pasos (crear oferta, contactar, cerrar): el % sale de los pasos marcados
@@ -1437,7 +1463,7 @@ function cargarS(t){
   red("/manual",{},4000).then(r=>r.ok?r.text():"").then(t=>{ if(t) S.manual=t; if(V.sec=="guia") render(); }).catch(()=>{}); // no frena el arranque
   if(!S.cfg.bootcamp) await aplicarBootcamp();
   if(!S.cfg.autoInicial){ S.cfg.autoInicial=true; if(!S.cfg.habitos.some(h=>h.tipo=="auto")) S.cfg.habitos.push({id:"auto1",nombre:"Respeté mis reglas de trading",tipo:"auto",regla:"reglas"}); saveCfg(); }
-  S.listo=true; render(); estadoSync();
+  S.listo=true; render(); estadoSync(); setTimeout(revisarPendientes,800);
 })();
 </script>
 </body>
