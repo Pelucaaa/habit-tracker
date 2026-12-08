@@ -149,6 +149,14 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 - **Móvil**: la dirección para el móvil y el botón **Cerrar la app**.
 - **Copia de seguridad** (ver abajo).
 
+### Telegram (Mayordomo)
+- Tu bot **Mayordomo** te escribe tus tareas por Telegram.
+- Por defecto: **lunes a viernes a las 20:00** y **sábado y domingo a las 19:00**, un resumen con lo que te queda de hoy (tareas, semanales, hábitos sin marcar) y lo de mañana. **Sábado y domingo a las 9:00**, las tareas del día.
+- En Configuración → Telegram cambias los días (toca las letras), la hora y el tipo, añades más avisos o los quitas. **Enviar prueba** te manda uno al momento.
+- En el bot también puedes escribir **/hoy** (lo de hoy) o **/resumen** (lo que te queda y lo de mañana).
+- Los mensajes los manda el PC: solo llegan si está **encendido con la app abierta**. Si lo enciendes tarde, te llega el del día (hasta 4 h tarde), no todos los atrasados.
+- Para conectarlo: mándale **/start** al bot. El token se guarda solo en tu PC, en el archivo **telegram.json** (no se sube a GitHub).
+
 ## Móvil (Android)
 
 Usas la misma app en el móvil. Los datos no salen de tu casa: se pasan directamente entre el PC y el móvil por tu wifi.

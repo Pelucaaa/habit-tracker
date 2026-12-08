@@ -137,6 +137,8 @@ tr.click{cursor:pointer;transition:background .15s}tr.click:hover{background:var
 .day.cd{min-height:104px}.hab-d{display:flex;align-items:center;gap:6px;margin:5px 0 3px}.hab-d .bar{flex:1;height:5px}.hab-d span{font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums}
 .day .t-d{color:var(--fg);font-weight:500;background:var(--soft);border-left:2px solid var(--fg);border-radius:4px;padding:1px 5px;margin-top:2px}.day .t-d.hecha{color:var(--mut);text-decoration:line-through;border-left-color:var(--line);font-weight:400}.day .mas{font-size:11px}
 .cd-t,.cd-mas{display:none}
+.tg-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}.tg-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tg-row>input,.tg-row>select{flex:1 1 120px;min-width:0;width:auto!important}.tg-row>.btn{flex:none}.tg-row{padding-bottom:8px;border-bottom:1px solid var(--line)}.tg-row:last-child{border:0}.tg-dias{display:flex;gap:3px;flex-wrap:wrap}.tg-dias button{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--mut);font:inherit;font-size:12px;cursor:pointer;transition:background .15s,color .15s}.tg-dias button.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .day .t-d.fall,.cd-t.fall,.wk-t.fall{color:var(--neg);border-left-color:var(--neg);background:var(--neg-bg)}
 .wk{grid-column:1/-1;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 8px;border:1px dashed var(--line);border-radius:10px;font-size:12px;cursor:pointer;transition:background .15s}.wk:hover{background:var(--hov)}
 .wk-l{color:var(--mut);font-variant-numeric:tabular-nums;margin-right:2px}.wk-t{background:var(--soft);border-left:2px solid var(--fg);border-radius:4px;padding:1px 6px;font-weight:500;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wk-t.hecha{color:var(--mut);text-decoration:line-through;border-left-color:var(--line);font-weight:400}
@@ -375,7 +377,7 @@ input[type=time]::-webkit-calendar-picker-indicator{display:none}
   header{padding:8px 10px;overflow-x:auto;scrollbar-width:none}header::-webkit-scrollbar{display:none}
   header .tab{flex:none}.logo{font-size:20px;margin-right:6px;flex:none}header .zones{display:none}
   .sub{overflow-x:auto;scrollbar-width:none}.sub::-webkit-scrollbar{display:none}.sub .tab{flex:none}
-  .day.cd{min-height:70px;padding:5px}.day.cd .note{display:none}.cd-t{display:block;margin-top:3px;font-size:9.5px;line-height:1.25;font-weight:500;color:var(--fg);background:var(--soft);border-left:2px solid var(--fg);border-radius:3px;padding:1px 3px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}.cd-t.hecha{color:var(--mut);text-decoration:line-through;border-left-color:var(--line)}.cd-mas{display:block;font-size:9.5px;color:var(--mut);margin-top:1px}.wk{font-size:11px;padding:5px 6px}.pend-t{flex-wrap:wrap}.pend-t>div{flex:1 1 100%}.pend-t .btn{flex:1}.hab-d{flex-direction:column;align-items:stretch;gap:2px}.hab-d .bar{flex:none;height:4px}.hab-d span{font-size:10px;text-align:center}
+  .day.cd{min-height:70px;padding:5px}.day.cd .note{display:none}.cd-t{display:block;margin-top:3px;font-size:9.5px;line-height:1.25;font-weight:500;color:var(--fg);background:var(--soft);border-left:2px solid var(--fg);border-radius:3px;padding:1px 3px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}.cd-t.hecha{color:var(--mut);text-decoration:line-through;border-left-color:var(--line)}.cd-mas{display:block;font-size:9.5px;color:var(--mut);margin-top:1px}input[type=file]{max-width:100%}.habit:has(select){flex-wrap:wrap}.habit:has(select)>input[type=text]{flex:1 1 100%!important;min-width:0}.habit:has(select)>select{flex:1 1 auto;min-width:0}.wk{font-size:11px;padding:5px 6px}.pend-t{flex-wrap:wrap}.pend-t>div{flex:1 1 100%}.pend-t .btn{flex:1}.hab-d{flex-direction:column;align-items:stretch;gap:2px}.hab-d .bar{flex:none;height:4px}.hab-d span{font-size:10px;text-align:center}
   .cd-movil{display:flex;align-items:center;gap:2px;margin-top:3px;color:var(--mut);font-size:10px}.cd-movil .ic{width:11px;height:11px}.cd-movil b{font-weight:500;margin-right:3px}
   .tarea-add{flex-wrap:wrap}.tarea-add>input,.tarea-add>.df{flex:1 1 100%;width:100%}
   .split .home-z{display:none}.split .top{top:18px}.split .top b{font-size:24px}.split .frase-home{font-size:18px;margin-top:6px}
@@ -429,7 +431,9 @@ const DEF = {id:"main",
   habitos:[{id:"h1",nombre:"Dormir",tipo:"num",objetivo:7,unidad:"h"},{id:"h2",nombre:"Ejercicio",tipo:"si"},{id:"h3",nombre:"Revisar el plan antes de operar",tipo:"si"}],
   portadas:{homeJournal:"/img/portada-journal.jpg",homeHabitos:"/img/portada-habitos.jpg"},
   frases:{inicio:"Disciplina hoy, libertad mañana.",journal:"Opera el plan, no la emoción.",habitos:"Somos lo que hacemos cada día.",tareas:"Hecho es mejor que perfecto.",objetivos:"Lo que se mide, mejora.",finanzas:"Cuida el dinero y el dinero te cuidará.",muro:"Hazlo por la versión de ti que imaginas.",calendario:"Un día a la vez.",guia:"Todo lo que necesitas saber, en un sitio."},
-  riesgo:{limite:2,perdidas:2,cooldown:20}, calc:{pct:40,valorR:"",desde:""}};
+  riesgo:{limite:2,perdidas:2,cooldown:20}, calc:{pct:40,valorR:"",desde:""},
+  // días: 0 = lunes … 6 = domingo (igual que en server.py)
+  telegram:{activo:true,envios:[{dias:[0,1,2,3,4],hora:"20:00",tipo:"noche"},{dias:[5,6],hora:"09:00",tipo:"manana"},{dias:[5,6],hora:"19:00",tipo:"noche"}]}};
 let S = {trades:[], dias:{}, notas:[], tareas:[], objetivos:[], finanzas:[], muro:[], cfg:DEF}, V = {sec:"inicio", jsub:"resumen", hsub:"hoy", dia:hoy(), mes:hoy().slice(0,7), pre:[], filtro:{}, sem:lunes(hoy()), jmes:hoy().slice(0,7), calc:{}, fmes:hoy().slice(0,7), focus:null, crono:null};
 
 /* ---------- utilidades ---------- */
@@ -600,7 +604,7 @@ function render(){
   // el inicio va sin .view: su animación con transform rompería el position:fixed
   $("#app").innerHTML = V.sec=="inicio" ? inicio() : V.sec=="reloj" ? reloj() : `<div class="view">${({journal,habitos,notas,ajustes,tareas,objetivos,finanzas,muro,guia,calendario})[V.sec]()}</div>`;
   tick();
-  calcular(); document.querySelectorAll("textarea.nd").forEach(crecer); if(V.sec=="muro") ajustarMuro(); if(V.sec=="ajustes"){ infoCopia(); infoRed(); }
+  calcular(); document.querySelectorAll("textarea.nd").forEach(crecer); if(V.sec=="muro") ajustarMuro(); if(V.sec=="ajustes"){ infoCopia(); infoRed(); infoTg(); }
 }
 function inicio(){
   const h=new Date().getHours(), saludo=h<6?"Buenas noches":h<14?"Buenos días":h<21?"Buenas tardes":"Buenas noches";
@@ -1367,12 +1371,39 @@ function ajustes(){
       ${S.cfg.portadas[k]?`<img class="thumb" src="${esc(S.cfg.portadas[k])}"><button class="btn del" style="margin-top:6px" onclick="delete S.cfg.portadas['${k}'];saveCfg();render()">Quitar</button>`:""}
       <input type="file" accept="image/*" style="margin-top:8px;font-size:13px" onchange="portada('${k}',this.files[0])"></div>`).join("")}</div>
     <h2>Móvil</h2><div class="card" id="movil">${movilHTML()}</div>
+    <h2>Telegram (Mayordomo)</h2><div class="card" id="tg">${tgHTML()}</div>
     <h2>Copia de seguridad</h2><div class="card"><p class="small" style="margin-top:0">Cada semana se hace una copia automática de tus datos y fotos. Se guardan las últimas 8.</p>
       <label class="f">Carpeta de las copias (vacío = carpeta <b>copias</b> dentro de la app)<input type="text" value="${esc(S.cfg.copias?.carpeta||"")}" placeholder="Ej: E:\\Copias o G:\\Mi unidad\\Copias journal" onchange="S.cfg.copias={...S.cfg.copias,carpeta:this.value.trim()};saveCfg()"></label>
       <div class="row"><button class="btn pri" onclick="copiaAhora(this)">Hacer copia ahora</button><button class="btn" onclick="exportar()">Exportar todo (JSON)</button><span class="small mut" id="copiaInfo"></span></div>
       <p class="mut small" style="margin-bottom:0">Consejo: pon una carpeta de Google Drive o un USB, así no pierdes nada si le pasa algo al PC.</p></div>
     <p class="mut small">Tus datos están en el archivo <b>datos.db</b> y las imágenes en la carpeta <b>imagenes</b>, dentro de la carpeta de la app.</p>`;
 }
+/* ---------- Telegram: el bot te escribe tus tareas (lo envía el PC) ---------- */
+let TGI=null;
+const TG_DIAS=["L","M","X","J","V","S","D"], TG_TIPOS={noche:"Resumen + mañana",manana:"Tareas de hoy"};
+function tgHTML(){
+  const T=S.cfg.telegram;
+  const estado = !TGI ? `<span class="mut">Comprobando…</span>` : !TGI.token ? `<span class="neg">Falta el token del bot.</span>`
+    : !TGI.chat ? `<span>Casi: abre Telegram y mándale <b>/start</b> a ${TGI.bot?`<b>@${esc(TGI.bot)}</b>`:"tu bot"}. <a href="#" onclick="infoTg(true);return false">Ya lo he hecho</a></span>`
+    : `<span class="pos">${ico("ok","ic")} Conectado${TGI.bot?` con @${esc(TGI.bot)}`:""}.</span>`;
+  return `<p style="margin-top:0">${estado}</p>
+    ${TGI && !TGI.token ? `<form class="row" onsubmit="event.preventDefault();tgToken(this.t.value)"><input type="text" name="t" placeholder="Pega aquí el token que te dio BotFather" style="flex:1"><button class="btn pri">Guardar</button></form>`:""}
+    <label class="chk" style="padding-left:0"><input type="checkbox" ${T.activo?"checked":""} onchange="S.cfg.telegram.activo=this.checked;saveCfg()">Enviarme mensajes</label>
+    <div class="tg-list">${T.envios.map((e,i)=>`<div class="tg-row">
+      <div class="tg-dias">${TG_DIAS.map((d,k)=>`<button class="${e.dias.includes(k)?"on":""}" title="${["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"][k]}" onclick="tgDia(${i},${k})">${d}</button>`).join("")}</div>
+      <input type="time" value="${esc(e.hora)}" onchange="S.cfg.telegram.envios[${i}].hora=this.value;saveCfg()" style="width:auto">
+      <select onchange="S.cfg.telegram.envios[${i}].tipo=this.value;saveCfg()" style="width:auto">${Object.entries(TG_TIPOS).map(([k,t])=>`<option value="${k}" ${e.tipo==k?"selected":""}>${t}</option>`).join("")}</select>
+      <button class="btn del" title="Quitar" onclick="S.cfg.telegram.envios.splice(${i},1);saveCfg();pintarTg()">×</button></div>`).join("")}</div>
+    <div class="row" style="margin-top:10px"><button class="btn" onclick="S.cfg.telegram.envios.push({dias:[0,1,2,3,4],hora:'20:00',tipo:'noche'});saveCfg();pintarTg()">+ Añadir aviso</button>
+      ${TGI?.chat?`<button class="btn" onclick="tgPrueba(this,'noche')">Enviar prueba</button>`:""}<span class="small mut" id="tgMsg"></span></div>
+    <p class="mut small" style="margin-bottom:0">Los mensajes los manda el PC: solo llegan si está encendido con la app abierta. Si lo enciendes tarde, te llega el del día (hasta 4 h tarde), no los atrasados. En el bot también puedes escribir /hoy o /resumen.</p>`;
+}
+function pintarTg(){ const el=$("#tg"); if(el) el.innerHTML=tgHTML(); }
+async function infoTg(forzar){ try{ TGI=await (await red("/api/telegram")).json(); }catch(e){ TGI={token:false,chat:false,off:true}; } pintarTg(); if(forzar&&!TGI.chat){ const m=$("#tgMsg"); if(m) m.textContent="Aún no ha llegado tu /start. Espera unos segundos y vuelve a pulsar."; } }
+function tgDia(i,k){ const d=S.cfg.telegram.envios[i].dias; S.cfg.telegram.envios[i].dias = d.includes(k)?d.filter(x=>x!=k):[...d,k].sort(); saveCfg(); pintarTg(); }
+async function tgPost(ruta,datos){ const r=await red("/api/telegram/"+ruta,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(datos||{})}); const j=await r.json(); if(j.error) throw new Error(j.error); return j; }
+async function tgToken(t){ try{ TGI=await tgPost("token",{token:t}); pintarTg(); }catch(e){ pintarTg(); $("#tgMsg").textContent="Ese token no vale: cópialo entero de BotFather."; } }
+async function tgPrueba(b,tipo){ b.disabled=true; await saveCfg(); try{ await tgPost("prueba",{tipo}); $("#tgMsg").textContent="Enviado: mira Telegram."; }catch(e){ $("#tgMsg").textContent="No se pudo: "+e.message; } b.disabled=false; }
 async function copiaAhora(b){ b.disabled=true; await saveCfg(); try{ const r=await api("/api/copia","POST",{}); $("#copiaInfo").textContent="Guardada en "+r.ruta; }catch(e){ $("#copiaInfo").textContent="No se pudo: revisa que la carpeta exista."; } b.disabled=false; }
 const enPC = () => ["localhost","127.0.0.1"].includes(location.hostname);
 let RED=null;
@@ -1454,7 +1485,7 @@ async function aplicarBootcamp(){
 function cargarS(t){
   S.dias={}; S.trades=t.trades; S.notas=t.notas||[]; for(const k of ["tareas","objetivos","finanzas","muro"]) S[k]=t[k]||[]; t.dias.forEach(d=>S.dias[d.id]=d);
   S.cfg={...DEF,...(t.config[0]||{})}; S.cfg.portadas = {...DEF.portadas, ...S.cfg.portadas}; // si quitas una foto vuelve la de por defecto
-  S.cfg.frases = {...DEF.frases, ...S.cfg.frases}; S.cfg.riesgo = {...DEF.riesgo, ...S.cfg.riesgo}; S.cfg.calc = {...DEF.calc, ...S.cfg.calc};
+  S.cfg.frases = {...DEF.frases, ...S.cfg.frases}; S.cfg.riesgo = {...DEF.riesgo, ...S.cfg.riesgo}; S.cfg.calc = {...DEF.calc, ...S.cfg.calc}; S.cfg.telegram = {...DEF.telegram, ...S.cfg.telegram};
 }
 (async()=>{
   if(C) sync(); else await sync(); // con datos guardados en el aparato se abre al momento
