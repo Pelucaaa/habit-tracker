@@ -482,7 +482,8 @@ def sacar_fecha(txt, pasado=False):
     return iso(hoy), False, txt.strip()
 
 PATRONES = [  # (orden, expresión). Acepta "/tarea", "tarea", "añade tarea", "apunta la tarea"…
-    ("ayuda", r"(ayuda|help|start|comandos|menu|menú|opciones|\?)"),
+    ("start", r"(start|hola|buenas|hey)\b.*"),
+    ("ayuda", r"(ayuda|help|comandos|menu|opciones|\?)"),
     ("habitos", r"habitos"),
     ("dia", r"(?:tengo dudas (?:del|de)\s*|que (?:paso|hice) (?:el\s*)?|como fue (?:el\s*)?|ver (?:el\s*)?)?(?:dia|fecha)\b\s*(.*)"),
     ("dia", r"(?:que (?:paso|hice)|como fue)\s+(.+)"),
@@ -521,8 +522,12 @@ def interpretar(texto):
 def responder(texto):
     orden, arg = interpretar(texto)
     t = leer_todo(); hoy = hoy_dt().date(); h = iso(hoy)
-    if orden in (None, "ayuda"):
-        return (AYUDA if orden else "No te he entendido. 🤔\n\n" + AYUDA), BOTONES
+    if orden == "start":
+        return "🤵 Hola, soy tu <b>Mayordomo</b>.\nEscribe /menu para ver todo lo que puedo hacer.", {"inline_keyboard": [[{"text": "📋 Ver menú", "callback_data": "menu"}]]}
+    if orden is None:
+        return "No te he entendido. 🤔\nEscribe /menu para ver lo que puedo hacer.", {"inline_keyboard": [[{"text": "📋 Ver menú", "callback_data": "menu"}]]}
+    if orden == "ayuda":
+        return AYUDA, BOTONES
     if orden == "habitos":
         hs, vals = habitos(t), hab_dia(t, h)
         return "Toca uno para marcarlo:", {"inline_keyboard": [[{"text": ("✅ " if hab_hecho(x, vals.get(x["id"])) else "⬜ ") + x["nombre"], "callback_data": "hecho " + str(i + 1)}] for i, x in enumerate(hs) if x.get("tipo") != "num"]}
