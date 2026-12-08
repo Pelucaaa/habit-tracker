@@ -86,6 +86,27 @@ def copias_semanales():
 from mayordomo import tg_leer, tg_guardar, tg_api, tg_enviar, mensaje, tg_programados, tg_escuchar
 import mayordomo
 
+def vigilar_cambios(srv):
+    """Si se actualiza server.py o mayordomo.py, la app se reinicia sola (ya no hace falta cerrarla y abrirla)."""
+    archivos = [os.path.join(DIR, f) for f in ("server.py", "mayordomo.py")]
+    marca = lambda: [os.path.getmtime(f) if os.path.exists(f) else 0 for f in archivos]
+    antes = marca()
+    while True:
+        time.sleep(10)
+        if marca() != antes:
+            time.sleep(3)  # por si aún se está copiando
+            print(time.strftime("%Y-%m-%d %H:%M"), "Código actualizado: reinicio la app")
+            srv.reiniciar = True
+            srv.shutdown()  # el hilo principal sale de serve_forever y abre la nueva versión
+            return
+
+def reiniciar(srv):
+    srv.server_close()  # libera el puerto antes de abrir la nueva
+    import subprocess
+    subprocess.Popen([sys.executable, os.path.join(DIR, "server.py")], cwd=DIR, env=dict(os.environ, NO_BROWSER="1"),
+                     creationflags=getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))
+    os._exit(0)
+
 class H(BaseHTTPRequestHandler):
     def responder(self, cuerpo, tipo="application/json; charset=utf-8", codigo=200):
         self.send_response(codigo)
@@ -258,6 +279,10 @@ if __name__ == "__main__":
     mayordomo.HACER_COPIA = hacer_copia  # para el comando "copia" del bot
     threading.Thread(target=tg_programados, daemon=True).start()
     threading.Thread(target=tg_escuchar, daemon=True).start()
+    threading.Thread(target=vigilar_cambios, args=(srv,), daemon=True).start()
     print(time.strftime("%Y-%m-%d %H:%M"), f"App abierta en http://localhost:{PORT} · móvil: http://{ip_local()}:{PORT}")
     abrir()
+    srv.reiniciar = False
     srv.serve_forever()
+    if srv.reiniciar:
+        reiniciar(srv)

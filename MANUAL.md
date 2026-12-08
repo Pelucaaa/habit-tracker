@@ -8,6 +8,7 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 - Consejo: clic derecho en `abrir.vbs` → **Enviar a → Escritorio (crear acceso directo)**, y lo tienes siempre a mano.
 - Si ya estaba abierta, solo se abre otra pestaña. Si otro programa usa el puerto 8790, te sale un aviso. Cerrar la pestaña **no** apaga la app.
 - Para apagarla: **Configuración → Móvil → Cerrar la app**.
+- Cuando se actualiza la app, se **reinicia sola** en unos segundos (no hace falta cerrarla y abrirla). Si solo cambia lo visual, basta con F5.
 - Si algo falla, abre `abrir.bat`: es lo mismo pero con la ventana negra, que enseña el error.
 - Si se actualiza la app, ciérrala desde Configuración y vuelve a abrir `abrir.vbs`.
 
