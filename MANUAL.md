@@ -16,7 +16,7 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 
 - Pantalla partida en dos: **Journal** a la izquierda y **Hábitos** a la derecha. Haz clic en un lado para entrar.
 - **Poner foto / Cambiar foto** (abajo de cada mitad): eliges tu foto motivadora.
-- La **frase** de arriba se cambia haciendo clic sobre ella.
+- Arriba a la izquierda, el saludo, la fecha y tu **frase** (se cambia haciendo clic sobre ella).
 - Arriba a la derecha tienes la hora de España, Londres y Nueva York. El punto verde indica que ese mercado está abierto (horario aproximado, sin festivos).
 
 ## Menú y atajos

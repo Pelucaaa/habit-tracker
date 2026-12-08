@@ -113,7 +113,8 @@ tr.click{cursor:pointer;transition:background .15s}tr.click:hover{background:var
 .half:not(.foto) .foto-btn{opacity:.55}.half:hover .foto-btn{opacity:1}
 .split .mid{position:absolute;left:50%;top:0;bottom:0;width:1px;background:#fff;mix-blend-mode:difference;opacity:.7;z-index:2;pointer-events:none;transform-origin:top;animation:grow 1.2s .3s var(--ease) both;transition:left 1.4s var(--soft-ease)}
 @keyframes grow{from{transform:scaleY(0)}}
-.split .top{position:absolute;top:28px;left:0;right:0;text-align:center;z-index:3;color:#fff;mix-blend-mode:difference;pointer-events:none}
+/* saludo arriba a la izquierda, siempre dentro de la mitad izquierda: la línea del medio no lo corta */
+.split .top{position:absolute;top:30px;left:40px;max-width:calc(46.5% - 80px);text-align:left;z-index:3;color:#fff;mix-blend-mode:difference;pointer-events:none;animation:in .8s .2s var(--ease) both}
 .split .top b{font:400 30px var(--serif)}.split .top div{font-size:13px;opacity:.8}
 .split .cfg{position:absolute;bottom:22px;right:24px;z-index:3;color:#111;background:rgba(255,255,255,.75);border:0;border-radius:30px;padding:8px 14px;cursor:pointer;display:flex;gap:7px;align-items:center;backdrop-filter:blur(8px);font-size:13px;transition:background .2s}
 .split .cfg:hover{background:#fff}
@@ -192,7 +193,7 @@ svg text{fill:var(--mut);font-size:11px}
 .frase:focus{color:#fff;box-shadow:0 2px 0 #f2f1ed}
 .hero-meta{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:24px;font-size:13px;color:#9c9a94;animation:in .8s .5s var(--ease) both}
 .hero-meta span{display:inline-flex;align-items:center;gap:6px}
-.split .frase-home{pointer-events:auto;font:italic 400 26px/1.3 var(--serif);margin:14px auto 0;color:#fff;outline:none;cursor:text;max-width:40ch}.split .frase-home::before{content:"“"}.split .frase-home::after{content:"”"}
+.split .frase-home{pointer-events:auto;font:italic 400 22px/1.3 var(--serif);margin:12px 0 0;color:#fff;outline:none;cursor:text;max-width:40ch}.split .frase-home::before{content:"“"}.split .frase-home::after{content:"”"}
 /* checklist en tarjetas */
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
 .tile{position:relative;display:flex;align-items:center;gap:10px;text-align:left;padding:14px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);cursor:pointer;font-weight:500;user-select:none;transition:background .35s var(--ease),color .35s var(--ease),border-color .35s,transform .35s var(--ease),box-shadow .35s}
@@ -381,7 +382,7 @@ input[type=time]::-webkit-calendar-picker-indicator{display:none}
   .day.cd{min-height:70px;padding:5px}.day.cd .note{display:none}.cd-t{display:block;margin-top:3px;font-size:9.5px;line-height:1.25;font-weight:500;color:var(--fg);background:var(--soft);border-left:2px solid var(--fg);border-radius:3px;padding:1px 3px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}.cd-t.hecha{color:var(--mut);text-decoration:line-through;border-left-color:var(--line)}.cd-mas{display:block;font-size:9.5px;color:var(--mut);margin-top:1px}input[type=file]{max-width:100%}.habit:has(select){flex-wrap:wrap}.habit:has(select)>input[type=text]{flex:1 1 100%!important;min-width:0}.habit:has(select)>select{flex:1 1 auto;min-width:0}.wk{font-size:11px;padding:5px 6px}.pend-t{flex-wrap:wrap}.pend-t>div{flex:1 1 100%}.pend-t .btn{flex:1}.hab-d{flex-direction:column;align-items:stretch;gap:2px}.hab-d .bar{flex:none;height:4px}.hab-d span{font-size:10px;text-align:center}
   .cd-movil{display:flex;align-items:center;gap:2px;margin-top:3px;color:var(--mut);font-size:10px}.cd-movil .ic{width:11px;height:11px}.cd-movil b{font-weight:500;margin-right:3px}
   .tarea-add{flex-wrap:wrap}.tarea-add>input,.tarea-add>.df{flex:1 1 100%;width:100%}
-  .split .home-z{display:none}.split .top{top:18px}.split .top b{font-size:24px}.split .frase-home{font-size:18px;margin-top:6px}
+  .split .home-z{display:none}.split .top{top:18px;left:0;right:0;max-width:none;text-align:center;padding:0 16px}.split .top b{font-size:24px}.split .frase-home{font-size:18px;margin:6px auto 0}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
