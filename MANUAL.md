@@ -154,7 +154,8 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 - Tu bot **Mayordomo** te escribe tus tareas y avisos, y le puedes escribir para apuntar cosas. Lo que apuntes sale en la app al momento (en el móvil, al sincronizar).
 - Escríbele **/menu** para ver todo. También tienes las órdenes en el botón **/** de Telegram. Puedes escribir con o sin barra, en normal:
   - **Tareas**: `tarea comprar pan` (hoy), `tarea mañana llamar`, `añade tarea 15 de diciembre cita`, `tarea el viernes …`, `tarea semana grabar vídeo`. `hecha comprar pan` la marca.
-  - **Hábitos**: `hecho lectura`, `hecho dormir 7.5` (los de cantidad), `hecho 2` (por número) o `habitos` para marcarlos con botones. `racha` te dice tus rachas.
+  - **Hábitos**: `hecho lectura`, `dormí 7 horas`, `hecho 2` (por número) o `/hecho` solo para marcarlos con botones. En los de cantidad (como Dormir) te pregunta cuánto con botones. `racha` te dice tus rachas.
+  - Si tocas una orden del menú **/** sin escribir nada más (por ejemplo `/trade`), te dice en una línea cómo escribirla.
   - **Trading**: `trade nq +1.5`, `trade es -1 corto` (añade A, B o C si quieres). Se guarda con la hora y te avisa si toca pausa o límite. Complétalo luego en la app. `no opero noticias` marca el día sin operar.
   - **Dinero**: `gasto 12 cena`, `ingreso 300 cliente`.
   - **Recordatorios**: `recuérdame 18:00 llamar`, `recuérdame en 30 min …`, `recuérdame mañana 10:00 …`.
