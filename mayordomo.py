@@ -489,15 +489,15 @@ PATRONES = [  # (orden, expresión). Acepta "/tarea", "tarea", "añade tarea", "
     ("dia", r"(?:que (?:paso|hice)|como fue)\s+(.+)"),
     ("dia", r"(ayer|anteayer)"),
     ("copia", r"(?:haz (?:una )?|hacer (?:una )?)?copia(?: de seguridad)?|backup"),
-    ("tarea", r"(?:a[nñ]ade|apunta|nueva|crea|pon)?\s*(?:una |la )?tarea:?\s+(.+)"),
+    ("tarea", r"(?:a[nñ]ade|apunta|nueva|crea|pon)?\s*(?:una |la )?tarea:?\s*(.*)"),
     ("hecha", r"(?:he hecho la tarea|tarea hecha|hecha|termine|acabe)\s+(.+)"),
-    ("hecho", r"(?:he hecho|hecho|marca|cumplido|ya)\s+(.+)"),
-    ("gasto", r"(?:a[nñ]ade |apunta )?(?:gasto|gaste|he gastado|pague)\s+(?:de\s+)?(.+)"),
-    ("ingreso", r"(?:a[nñ]ade |apunta )?(?:ingreso|cobre|he cobrado|ingrese)\s+(?:de\s+)?(.+)"),
-    ("trade", r"(?:a[nñ]ade |apunta )?(?:el )?trade\s+(.+)"),
-    ("recordar", r"(?:recuerdame|recordar|recordatorio|avisame)\s+(.+)"),
-    ("nota", r"(?:nota|apunta nota)\s*:?\s+(.+)"),
-    ("noopero", r"(?:hoy )?no opero\s*(.*)"),
+    ("hecho", r"(?:he hecho|hecho|marca|marcar|cumplido|ya)\b\s*(.*)"),
+    ("gasto", r"(?:a[nñ]ade |apunta )?(?:gasto|gaste|he gastado|pague)\b\s*(?:de\s+)?(.*)"),
+    ("ingreso", r"(?:a[nñ]ade |apunta )?(?:ingreso|cobre|he cobrado|ingrese)\b\s*(?:de\s+)?(.*)"),
+    ("trade", r"(?:a[nñ]ade |apunta )?(?:el )?trade\b\s*(.*)"),
+    ("recordar", r"(?:recuerdame|recordar|recordatorio|avisame)\b\s*(.*)"),
+    ("nota", r"(?:nota|apunta nota)\b\s*:?\s*(.*)"),
+    ("noopero", r"(?:hoy )?no ?opero\b\s*(.*)"),
     ("hoy", r"(?:que tengo )?hoy\??"),
     ("resumen", r"resumen"),
     ("semana", r"(?:resumen (?:de la )?)?semana(?:l)?"),
@@ -521,6 +521,23 @@ def interpretar(texto):
 
 def responder(texto):
     orden, arg = interpretar(texto)
+    t0 = None
+    if orden is None:
+        n = re.fullmatch(r"\s*(\d+(?:[.,]\d+)?)\s*\w*\s*", sin_acentos(texto))
+        esp = tg_leer().get("espera") or {}
+        if n and esp.get("hab"):  # respuesta a "¿cuánto?"
+            t0 = leer_todo(); hs = habitos(t0)
+            hb = next((x for x in hs if x["id"] == esp["hab"]), None)
+            if hb: orden, arg = "hecho", f"{hs.index(hb) + 1} {n.group(1)}"
+        else:  # "dormí 7 horas", "dormir 7.5", "ejercicio"
+            t0 = leer_todo(); a = sin_acentos(texto)
+            raiz = lambda w: w[:5] if len(w) > 5 else w
+            for i, x in enumerate(habitos(t0)):
+                pal = [raiz(w) for w in sin_acentos(x["nombre"]).split() if len(w) > 3]
+                if pal and all(p in a for p in pal[:2]):
+                    m = re.search(r"(\d+(?:[.,]\d+)?)", a)
+                    orden, arg = "hecho", f"{i + 1} {m.group(1)}" if m else str(i + 1)
+                    break
     t = leer_todo(); hoy = hoy_dt().date(); h = iso(hoy)
     if orden == "start":
         return "🤵 Hola, soy tu <b>Mayordomo</b>.\nEscribe /menu para ver todo lo que puedo hacer.", {"inline_keyboard": [[{"text": "📋 Ver menú", "callback_data": "menu"}]]}
@@ -528,9 +545,18 @@ def responder(texto):
         return "No te he entendido. 🤔\nEscribe /menu para ver lo que puedo hacer.", {"inline_keyboard": [[{"text": "📋 Ver menú", "callback_data": "menu"}]]}
     if orden == "ayuda":
         return AYUDA, BOTONES
+    PISTAS = {"tarea": "Escribe la tarea, por ejemplo: <code>/tarea mañana llamar al gestor</code>",
+              "trade": "Escribe el resultado en R, por ejemplo: <code>/trade nq +1.5</code> o <code>/trade es -1 corto</code>",
+              "gasto": "Escribe cantidad y concepto: <code>/gasto 12 cena</code>", "ingreso": "Escribe cantidad y concepto: <code>/ingreso 300 cliente</code>",
+              "recordar": "Dime hora y qué: <code>/recordar 18:00 llamar</code>", "nota": "Escribe la nota: <code>/nota dormí mal</code>"}
+    if orden in PISTAS and not arg.strip(): return PISTAS[orden]
+    if orden == "hecho" and not arg.strip(): orden = "habitos"
     if orden == "habitos":
         hs, vals = habitos(t), hab_dia(t, h)
-        return "Toca uno para marcarlo:", {"inline_keyboard": [[{"text": ("✅ " if hab_hecho(x, vals.get(x["id"])) else "⬜ ") + x["nombre"], "callback_data": "hecho " + str(i + 1)}] for i, x in enumerate(hs) if x.get("tipo") != "num"]}
+        def etiqueta(x):
+            v = vals.get(x["id"]); extra = f" ({v:g} {x.get('unidad', '')})".rstrip() if x.get("tipo") == "num" and isinstance(v, (int, float)) else ""
+            return ("✅ " if hab_hecho(x, v) else "⬜ ") + x["nombre"] + extra
+        return "Toca uno para marcarlo:", {"inline_keyboard": [[{"text": etiqueta(x), "callback_data": "hecho " + str(i + 1)}] for i, x in enumerate(hs)]}
     if orden == "copia":
         if not HACER_COPIA: return "No puedo hacer la copia ahora mismo. Hazla en la app: Configuración → Copia de seguridad."
         try: ruta = HACER_COPIA()
@@ -580,11 +606,19 @@ def responder(texto):
             return f"No encuentro ese hábito. Tus hábitos:\n{nombres}\n\nEscribe por ejemplo <code>hecho 1</code>."
         d = dict(t["dias"].get(h) or {"id": h, "h": {}, "nota": ""}); d["h"] = dict(d.get("h") or {})
         if hb.get("tipo") == "num":
-            if valor is None: return f"¿Cuánto? Escribe por ejemplo <code>hecho {e(hb['nombre'].lower())} {num(hb.get('objetivo')) or 1:g}</code>."
+            if valor is None:
+                i = habitos(t).index(hb) + 1; obj = num(hb.get("objetivo")) or 1
+                opciones = sorted({max(0, obj + k) for k in (-2, -1, 0, 1, 2)}) if obj >= 3 else [obj, obj + 1, obj + 2]
+                tg_guardar({"espera": {"hab": hb["id"], "dia": h}})
+                return (f"¿Cuánto de <b>{e(hb['nombre'])}</b>{' (' + e(hb.get('unidad')) + ')' if hb.get('unidad') else ''}? Toca o escribe el número.",
+                        {"inline_keyboard": [[{"text": f"{v:g}", "callback_data": f"hecho {i} {v:g}"} for v in opciones]]})
+            tg_guardar({"espera": None})
             d["h"][hb["id"]] = valor
         else:
             d["h"][hb["id"]] = True
         guardar_doc("dias", d); t["dias"][h] = d
+        if hb.get("tipo") == "num" and not hab_hecho(hb, valor):
+            return f"📝 <b>{e(hb['nombre'])}</b>: {valor:g} {e(hb.get('unidad', ''))} apuntado (tu objetivo es {num(hb.get('objetivo')) or 0:g}).\n" + habitos_txt(t, h)
         return f"✅ <b>{e(hb['nombre'])}</b> marcado. 🔥 Racha: {racha(t, hb)}\n" + habitos_txt(t, h)
     if orden in ("gasto", "ingreso"):
         m = re.match(r"(\d+(?:[.,]\d+)?)\s*(?:€|eur|euros)?\s*(?:en |de |por )?(.*)", arg, re.S | re.I)
