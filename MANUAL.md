@@ -53,7 +53,9 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 - Para editar o borrar un trade, haz clic en él en cualquier lista.
 
 ### Trades
-- Lista completa con filtros por par, setup, sesión, nota y ganadores/perdedores.
+- Lista completa con filtros de un toque: Ganadores, Perdedores, Break-even, +1R o más, +2R o más, -1R o peor; y por fecha: Hoy, Esta semana, Este mes, Últimos 30 días.
+- Desplegables por par, setup, sesión, nota y dirección (largo/corto), y la casilla **Con errores**.
+- Arriba ves cuántos trades salen, el total en R, el acierto y la media. **Quitar filtros** lo deja todo como al principio.
 
 ### Semana
 - Resumen de la semana: trades, acierto, R, disciplina y hábitos.

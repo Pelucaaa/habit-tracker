@@ -138,6 +138,11 @@ tr.click{cursor:pointer;transition:background .15s}tr.click:hover{background:var
 .day.cd{min-height:104px}.hab-d{display:flex;align-items:center;gap:6px;margin:5px 0 3px}.hab-d .bar{flex:1;height:5px}.hab-d span{font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums}
 .day .t-d{color:var(--fg);font-weight:500;background:var(--soft);border-left:2px solid var(--fg);border-radius:4px;padding:1px 5px;margin-top:2px}.day .t-d.hecha{color:var(--mut);text-decoration:line-through;border-left-color:var(--line);font-weight:400}.day .mas{font-size:11px}
 .cd-t,.cd-mas{display:none}
+.filtros{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}.fchips{display:flex;flex-wrap:wrap;gap:6px}
+.fchip{border:1px solid var(--line);background:none;color:var(--mut);font:inherit;font-size:13px;padding:5px 12px;border-radius:999px;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.fchip:hover{background:var(--hov);color:var(--fg)}.fchip.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.fsel{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.fsel select{width:auto;flex:1 1 150px}.fsel select.on{border-color:var(--fg)}.fchk{padding:4px 6px;font-size:14px}
+.fres{gap:16px;margin:4px 0 10px;font-size:14px;color:var(--mut)}.fres b{color:var(--fg)}.fres .pos b{color:var(--pos)}.fres .neg b{color:var(--neg)}
 .sem-c{margin-left:4px;white-space:nowrap}.sem-c.pos{color:var(--pos)}
 .tg-al{margin:4px 0 0}.tg-al .chk{padding:5px 0;font-size:14px}
 .tg-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}.tg-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -380,7 +385,7 @@ input[type=time]::-webkit-calendar-picker-indicator{display:none}
   header{padding:8px 10px;overflow-x:auto;scrollbar-width:none}header::-webkit-scrollbar{display:none}
   header .tab{flex:none}.logo{font-size:20px;margin-right:6px;flex:none}header .zones{display:none}
   .sub{overflow-x:auto;scrollbar-width:none}.sub::-webkit-scrollbar{display:none}.sub .tab{flex:none}
-  .day.cd{min-height:70px;padding:5px}.day.cd .note{display:none}.cd-t{display:block;margin-top:3px;font-size:9.5px;line-height:1.25;font-weight:500;color:var(--fg);background:var(--soft);border-left:2px solid var(--fg);border-radius:3px;padding:1px 3px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}.cd-t.hecha{color:var(--mut);text-decoration:line-through;border-left-color:var(--line)}.cd-mas{display:block;font-size:9.5px;color:var(--mut);margin-top:1px}input[type=file]{max-width:100%}.habit:has(select){flex-wrap:wrap}.habit:has(select)>input[type=text]{flex:1 1 100%!important;min-width:0}.habit:has(select)>select{flex:1 1 auto;min-width:0}.wk{font-size:11px;padding:5px 6px}.pend-t{flex-wrap:wrap}.pend-t>div{flex:1 1 100%}.pend-t .btn{flex:1}.hab-d{flex-direction:column;align-items:stretch;gap:2px}.hab-d .bar{flex:none;height:4px}.hab-d span{font-size:10px;text-align:center}
+  .day.cd{min-height:70px;padding:5px}.day.cd .note{display:none}.cd-t{display:block;margin-top:3px;font-size:9.5px;line-height:1.25;font-weight:500;color:var(--fg);background:var(--soft);border-left:2px solid var(--fg);border-radius:3px;padding:1px 3px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}.cd-t.hecha{color:var(--mut);text-decoration:line-through;border-left-color:var(--line)}.cd-mas{display:block;font-size:9.5px;color:var(--mut);margin-top:1px}#app table{display:block;overflow-x:auto;max-width:100%}.fchip{font-size:12.5px;padding:5px 10px}input[type=file]{max-width:100%}.habit:has(select){flex-wrap:wrap}.habit:has(select)>input[type=text]{flex:1 1 100%!important;min-width:0}.habit:has(select)>select{flex:1 1 auto;min-width:0}.wk{font-size:11px;padding:5px 6px}.pend-t{flex-wrap:wrap}.pend-t>div{flex:1 1 100%}.pend-t .btn{flex:1}.hab-d{flex-direction:column;align-items:stretch;gap:2px}.hab-d .bar{flex:none;height:4px}.hab-d span{font-size:10px;text-align:center}
   .cd-movil{display:flex;align-items:center;gap:2px;margin-top:3px;color:var(--mut);font-size:10px}.cd-movil .ic{width:11px;height:11px}.cd-movil b{font-weight:500;margin-right:3px}
   .tarea-add{flex-wrap:wrap}.tarea-add>input,.tarea-add>.df{flex:1 1 100%;width:100%}
   .split .home-z{display:none}.split .top{top:18px;left:0;right:0;max-width:none;text-align:center;padding:0 16px}.split .top b{font-size:24px}.split .frase-home{font-size:18px;margin:6px auto 0}
@@ -871,12 +876,25 @@ function tablaTrades(ts){
       <td>${esc(t.par)}</td><td>${ico(t.dir=="Corto"?"down":"up")} ${esc(t.dir)}</td><td>${esc(t.setup)}</td><td>${esc(t.sesion)}</td>
       <td><span class="grade ${nota(t)}">${nota(t)}</span></td><td style="text-align:right" class="${cls(+t.r)}">${fmtR(+t.r||0)}</td></tr>`).join("")}</table>`;
 }
+// filtros de trades: resultado y periodo con botones, el resto con desplegables
+const FILTROS_RES={"":"Todos",win:"Ganadores",loss:"Perdedores",be:"Break-even",r1:"+1R o más",r2:"+2R o más",m1:"-1R o peor"};
+const FILTROS_PER={"":"Siempre",hoy:"Hoy",semana:"Esta semana",mes:"Este mes",d30:"Últimos 30 días"};
+function pasaRes(t,k){ const r=+t.r||0; return !k || (k=="win"?r>0:k=="loss"?r<0:k=="be"?r==0:k=="r1"?r>=1:k=="r2"?r>=2:k=="m1"?r<=-1:true); }
+function pasaPer(t,k){ const d=t.fecha.slice(0,10); if(!k) return true; if(k=="hoy") return d==hoy(); if(k=="semana") return d>=lunes(hoy()); if(k=="mes") return d.slice(0,7)==hoy().slice(0,7);
+  const x=new Date(); x.setDate(x.getDate()-30); return d>=hoy(x); }
 function jTrades(){
-  const f=V.filtro, sel=(k,ops)=>`<select onchange="V.filtro.${k}=this.value;render()"><option value="">${{par:"Todos los pares",setup:"Todos los setups",sesion:"Todas las sesiones",nota:"Todas las notas",res:"Todos"}[k]}</option>${ops.map(o=>`<option ${f[k]==o?"selected":""}>${esc(o)}</option>`).join("")}</select>`;
-  const ts=S.trades.filter(t=>(!f.par||t.par==f.par)&&(!f.setup||t.setup==f.setup)&&(!f.sesion||t.sesion==f.sesion)&&(!f.nota||nota(t)==f.nota)&&(!f.res||(f.res=="Ganadores"?+t.r>0:+t.r<=0))).sort((a,b)=>a.fecha<b.fecha?1:-1);
+  const f=V.filtro, sel=(k,ops,todos)=>`<select onchange="V.filtro.${k}=this.value;render()" class="${f[k]?"on":""}"><option value="">${todos}</option>${ops.map(o=>`<option ${f[k]==o?"selected":""}>${esc(o)}</option>`).join("")}</select>`;
+  const chips=(k,obj)=>`<div class="fchips">${Object.entries(obj).map(([v,t])=>`<button class="fchip ${(f[k]||"")==v?"on":""}" onclick="V.filtro.${k}='${v}';render()">${t}</button>`).join("")}</div>`;
+  const ts=S.trades.filter(t=>pasaRes(t,f.res)&&pasaPer(t,f.per)&&(!f.par||t.par==f.par)&&(!f.setup||t.setup==f.setup)&&(!f.sesion||t.sesion==f.sesion)&&(!f.nota||nota(t)==f.nota)&&(!f.dir||t.dir==f.dir)&&(!f.err||(t.errores||[]).length)).sort((a,b)=>a.fecha<b.fecha?1:-1);
+  const r=ts.map(t=>+t.r||0), w=r.filter(x=>x>0).length, hay=Object.values(f).some(Boolean);
   return `<div class="row" style="margin:16px 0"><div style="flex:1"></div><button class="btn pri" onclick="formTrade({})">+ Nuevo trade</button></div>
-    <div class="grid" style="margin-bottom:14px">${sel("par",S.cfg.pares)}${sel("setup",S.cfg.setups)}${sel("sesion",S.cfg.sesiones)}${sel("nota",["A","B","C"])}${sel("res",["Ganadores","Perdedores"])}</div>
-    <p class="mut small">${ts.length} trade(s) · ${fmtR(sum(ts.map(t=>+t.r||0)))}</p>${tablaTrades(ts)}`;
+    <div class="card filtros">${chips("res",FILTROS_RES)}${chips("per",FILTROS_PER)}
+      <div class="fsel">${sel("par",S.cfg.pares,"Todos los pares")}${sel("setup",S.cfg.setups,"Todos los setups")}${sel("sesion",S.cfg.sesiones,"Todas las sesiones")}${sel("nota",["A","B","C"],"Todas las notas")}${sel("dir",["Largo","Corto"],"Largo y corto")}
+        <label class="chk fchk"><input type="checkbox" ${f.err?"checked":""} onchange="V.filtro.err=this.checked;render()">Con errores</label></div></div>
+    <div class="row fres"><span><b>${ts.length}</b> trade${ts.length==1?"":"s"}</span><span class="${cls(sum(r))}"><b>${fmtR(sum(r))}</b></span>
+      ${ts.length?`<span>Acierto <b>${Math.round(100*w/ts.length)}%</b></span><span>Media <b>${fmtR(sum(r)/ts.length)}</b></span>`:""}
+      <div style="flex:1"></div>${hay?`<button class="btn" onclick="V.filtro={};render()">Quitar filtros</button>`:""}</div>
+    ${ts.length?tablaTrades(ts):`<p class="mut small">Ningún trade con estos filtros.</p>`}`;
 }
 function curva(ts){
   if(ts.length<2) return `<p class="mut small">Necesitas al menos 2 trades para ver la curva.</p>`;
