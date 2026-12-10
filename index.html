@@ -453,7 +453,16 @@ const lsGet=(k,d)=>{ try{ return JSON.parse(localStorage.getItem(k))??d }catch(e
 const lsSet=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)) }catch(e){} };
 let C=lsGet(LS.datos,null), COLA=lsGet(LS.cola,[]), conectado=null, sincronizando=null, refrescoPendiente=false;
 const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
-const red=(path,opt={},ms=8000)=>fetch(path,{...opt,signal:AbortSignal.timeout(ms)});
+// si el PC cambia de IP (el router la reparte), el móvil lo busca en la wifi y sigue sincronizando con él
+let PC=lsGet("me-pc",""), buscado=0;
+const red=(path,opt={},ms=8000)=>fetch((/^\/(api|manual)\b/.test(path)?PC:"")+path,{...opt,signal:AbortSignal.timeout(ms)});
+async function buscarPC(){
+  if(enPC() || !/^\d+\.\d+\.\d+\.\d+$/.test(location.hostname) || Date.now()-buscado<60000) return false; buscado=Date.now();
+  const base=location.hostname.split(".").slice(0,3).join("."), port=location.port||"8790";
+  const cand=[...new Set([location.origin, PC, ...Array.from({length:254},(_,i)=>`http://${base}.${i+1}:${port}`)])].filter(Boolean);
+  try{ const u=await Promise.any(cand.map(u=>fetch(u+"/api/red",{signal:AbortSignal.timeout(3000)}).then(r=>r.json()).then(j=>{ if(!j.puerto) throw 0; return u; })));
+    const nuevo = u==location.origin ? "" : u; if(nuevo==PC) return false; PC=nuevo; lsSet("me-pc",PC); return true; }catch(e){ return false; }
+}
 function aplicarLocal(ch){ C[ch.col] ||= {}; if(ch.doc) C[ch.col][ch.id]={...ch.doc,id:ch.id,_m:ch.m}; else delete C[ch.col][ch.id]; }
 function cambio(col,id,doc){
   const ch={col,id,m:Date.now(),doc}; aplicarLocal(ch); COLA.push(ch);
@@ -461,6 +470,7 @@ function cambio(col,id,doc){
 }
 const todoDe = c => Object.fromEntries(COLS.map(k=>[k,Object.values(c?.[k]||{})]));
 function sync(){ return sincronizando ||= (async()=>{
+  let otraVez=false;
   try{
     while(COLA.length){ const lote=COLA.slice(0,200);
       const r=await red("/api/sync",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({cambios:lote})});
@@ -470,8 +480,9 @@ function sync(){ return sincronizando ||= (async()=>{
     COLA.forEach(aplicarLocal); lsSet(LS.datos,C); conectado=true;
     const igual=(x,y)=>COLS.every(k=>{ const a=x?.[k]||{}, b=y?.[k]||{}; return Object.keys(a).length==Object.keys(b).length && Object.keys(a).every(i=>JSON.stringify(a[i])==JSON.stringify(b[i])); });
     if(S.listo && !igual(antes,C)){ refrescoPendiente=true; refrescar(); }
-  }catch(e){ conectado=false; }
+  }catch(e){ conectado=false; otraVez=await buscarPC(); }
   finally{ sincronizando=null; estadoSync(); }
+  if(otraVez) sync(); // encontró el PC en su nueva dirección
 })(); }
 function estadoSync(){ const el=$("#sync"); if(!el) return;
   el.textContent = conectado===false ? `Sin conexión con el PC${COLA.length?` · ${COLA.length} cambio${COLA.length>1?"s":""} sin subir`:""}` : "";
@@ -1427,7 +1438,7 @@ async function copiaAhora(b){ b.disabled=true; await saveCfg(); try{ const r=awa
 const enPC = () => ["localhost","127.0.0.1"].includes(location.hostname);
 let RED=null;
 function movilHTML(){
-  if(!enPC()) return `<p style="margin-top:0">Estás en el móvil. ${isSecureContext?"Funciona también sin conexión.":`<span class="neg">Aún no funciona sin conexión: falta el paso de Chrome de la Guía (apartado Móvil).</span>`}</p>
+  if(!enPC()) return `${PC?`<p class="neg" style="margin-top:0">Tu PC ha cambiado de dirección: ahora es <b>${esc(PC)}</b>. Los datos se pasan igual, pero para tener las últimas mejoras abre esa dirección en Chrome y ponla también en el flag (Guía → Móvil).</p>`:""}<p style="margin-top:0">Estás en el móvil. ${isSecureContext?"Funciona también sin conexión.":`<span class="neg">Aún no funciona sin conexión: falta el paso de Chrome de la Guía (apartado Móvil).</span>`}</p>
     <p class="small mut" style="margin-bottom:0">${conectado?"Conectado con el PC.":"Sin conexión con el PC: tus cambios se guardan aquí y se pasan al volver a casa."}${COLA.length?` Cambios sin subir: ${COLA.length}.`:""}</p>`;
   return `<p style="margin-top:0">Con el PC y el móvil en la misma wifi, abre esta dirección en Chrome del móvil:</p>
     <div class="movil-ip">${RED?.ip?`http://${esc(RED.ip)}:${RED.puerto}`:"…"}</div>
@@ -1437,7 +1448,7 @@ function movilHTML(){
 async function infoRed(){ if(!enPC()||RED) return; try{ RED=await (await red("/api/red")).json(); const el=$("#movil"); if(el) el.innerHTML=movilHTML(); }catch(e){} }
 async function apagar(){ if(!confirm("¿Cerrar la app? Para volver a usarla, abre de nuevo abrir.vbs.")) return; try{ await red("/api/apagar",{method:"POST"}); }catch(e){}
   document.body.innerHTML=`<div style="display:grid;place-items:center;height:100vh;font:20px var(--serif)">App cerrada. Ya puedes cerrar esta pestaña.</div>`; }
-async function infoCopia(){ try{ const r=await (await fetch("/api/copia")).json(); const el=$("#copiaInfo"); if(el&&!el.textContent) el.textContent=r.ultima?"Última copia: "+new Date(r.ultima*1000).toLocaleString("es-ES",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"Aún no hay copias."; }catch(e){} }
+async function infoCopia(){ try{ const r=await (await red("/api/copia")).json(); const el=$("#copiaInfo"); if(el&&!el.textContent) el.textContent=r.ultima?"Última copia: "+new Date(r.ultima*1000).toLocaleString("es-ES",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"Aún no hay copias."; }catch(e){} }
 function toggleObl(i){ const c=S.cfg.confluencias[i], o=S.cfg.obligatorias||[]; S.cfg.obligatorias = o.includes(c) ? o.filter(x=>x!=c) : [...o,c]; saveCfg(); render(); }
 function anadir(k,inp){ const v=inp.value.trim(); if(v && !S.cfg[k].includes(v)){ S.cfg[k].push(v); saveCfg(); render(); } }
 function quitar(k,i){ if(k=="habitos" && !confirm(`¿Quitar el hábito "${S.cfg.habitos[i].nombre}"?`)) return; S.cfg[k].splice(i,1); saveCfg(); render(); }

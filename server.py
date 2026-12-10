@@ -112,8 +112,29 @@ class H(BaseHTTPRequestHandler):
         self.send_response(codigo)
         self.send_header("Content-Type", tipo)
         self.send_header("Cache-Control", "no-store")
+        self.cors()
         self.end_headers()
         self.wfile.write(cuerpo if isinstance(cuerpo, bytes) else cuerpo.encode("utf-8"))
+
+    def cors(self):
+        # Si el PC cambia de IP, el móvil puede seguir con la app abierta en la IP antigua:
+        # se le deja hablar con la nueva. Solo para la propia app en una IP de casa (nunca para webs de internet).
+        o = self.headers.get("Origin") or ""
+        try:
+            host, puerto = o.split("://", 1)[1].rsplit(":", 1)
+            ok = o.startswith("http://") and puerto == str(PORT) and ipaddress.ip_address(host).is_private
+        except (IndexError, ValueError):
+            ok = False
+        if ok:
+            self.send_header("Access-Control-Allow-Origin", o)
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            self.send_header("Access-Control-Allow-Private-Network", "true")
+
+    def do_OPTIONS(self):
+        if not self.permitido():
+            return self.send_error(403)
+        self.send_response(204); self.cors(); self.end_headers()
 
     def partes(self):
         p = self.path.split("?")[0].strip("/").split("/")

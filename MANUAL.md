@@ -177,6 +177,8 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 
 Usas la misma app en el móvil. Los datos no salen de tu casa: se pasan directamente entre el PC y el móvil por tu wifi.
 
+**Si el PC cambia de dirección** (el router a veces le da otra IP): el móvil lo busca solo en la wifi y sigue pasando los datos. En Configuración → Móvil te avisa de la nueva dirección; ábrela en Chrome y cámbiala también en el flag para tener las últimas mejoras. Para que no cambie nunca, en el router puedes "reservar" la IP del PC (DHCP estático).
+
 **Cómo funciona**
 - Con el PC encendido, la app abierta y el móvil en la misma wifi, todo se sincroniza solo (cada 30 segundos y al abrirla).
 - Fuera de casa la app también funciona: lo que hagas se guarda en el móvil y se pasa al PC al volver a la wifi.
