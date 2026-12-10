@@ -111,7 +111,19 @@ def hab_hecho(h, v):
 def hab_dia(t, fecha):
     return (t["dias"].get(fecha) or {}).get("h", {})
 
+def semanal(h): return h.get("tipo") == "si" and (num(h.get("semana")) or 0) > 0
+
+def hechos_semana(t, h, fecha):
+    L = lunes(datetime.date.fromisoformat(fecha) if isinstance(fecha, str) else fecha)
+    return sum(1 for i in range(7) if hab_hecho(h, hab_dia(t, iso(L + datetime.timedelta(days=i))).get(h["id"])))
+
 def racha(t, h):
+    if semanal(h):  # semanas seguidas cumpliendo la meta
+        meta, d, n = num(h["semana"]), hoy_dt().date(), 0
+        if hechos_semana(t, h, d) < meta: d -= datetime.timedelta(days=7)
+        while n < 60 and hechos_semana(t, h, d) >= meta:
+            n += 1; d -= datetime.timedelta(days=7)
+        return n
     d, n = hoy_dt().date(), 0
     if not hab_hecho(h, hab_dia(t, iso(d)).get(h["id"])): d -= datetime.timedelta(days=1)
     while hab_hecho(h, hab_dia(t, iso(d)).get(h["id"])):
@@ -138,12 +150,15 @@ def habitos_txt(t, fecha):
     hs, vals = habitos(t), hab_dia(t, fecha)
     if not hs: return ""
     ok = [h for h in hs if hab_hecho(h, vals.get(h["id"]))]
+    cuentan = [h for h in hs if not semanal(h) or h in ok]  # los semanales no cuentan como fallo los días de descanso
     filas = []
-    for h in sorted(hs, key=lambda h: not hab_hecho(h, vals.get(h["id"]))):
+    for h in sorted(hs, key=lambda h: (not hab_hecho(h, vals.get(h["id"])), semanal(h))):
         v = vals.get(h["id"])
         extra = f"  <i>{v:g} {e(h.get('unidad', ''))}</i>" if h.get("tipo") == "num" and isinstance(v, (int, float)) else ""
-        filas.append(("✅ " if hab_hecho(h, v) else "⬜ ") + e(h.get("nombre", "")) + extra)
-    return sec("Hábitos", f"{len(ok)}/{len(hs)}") + "\n" + "\n".join(filas)
+        if semanal(h): extra = f"  <i>{hechos_semana(t, h, fecha)}/{num(h['semana']):g} esta semana</i>"
+        ic = "✅ " if hab_hecho(h, v) else "◻️ " if semanal(h) else "⬜ "
+        filas.append(ic + e(h.get("nombre", "")) + extra)
+    return sec("Hábitos", f"{len(ok)}/{len(cuentan)}") + "\n" + "\n".join(filas)
 
 # ---------- objetivos ----------
 def pct_obj(o):
@@ -212,6 +227,8 @@ def resumen_semana(t, hoy):
         filas = []
         for h in hs:
             n = sum(1 for d in dias if d <= iso(hoy) and hab_hecho(h, hab_dia(t, d).get(h["id"])))
+            if semanal(h):
+                m = num(h["semana"]); filas.append(f"<code>{barra(100 * min(n, m) / m, 7)}</code> {e(h['nombre'])}  <i>{n}/{m:g}{' ✓' if n >= m else ''}</i>"); continue
             filas.append(f"<code>{barra(100 * n / tope, 7)}</code> {e(h['nombre'])}  <i>{n}/{tope}</i>")
         out.append(sec("Hábitos") + "\n" + "\n".join(filas))
     ta = [x for x in t["tareas"] if (x.get("semana") == dias[0]) or (not x.get("semana") and (x.get("fecha") or "") in dias)]
@@ -242,7 +259,8 @@ def racha_txt(t):
     filas = []
     for x in sorted(hs, key=lambda x: -racha(t, x)):
         n = racha(t, x)
-        filas.append(f"{'🔥' if n >= 3 else '▫️'} {e(x['nombre'])}  <b>{n}</b> día{'s' if n != 1 else ''}")
+        u = ("semana" if n == 1 else "semanas") if semanal(x) else ("día" if n == 1 else "días")
+        filas.append(f"{'🔥' if n >= 3 else '▫️'} {e(x['nombre'])}  <b>{n}</b> {u}")
     return cab("🔥", "Rachas") + "\n\n" + "\n".join(filas)
 
 def dia_txt(t, fecha):
@@ -619,6 +637,8 @@ def responder(texto):
         guardar_doc("dias", d); t["dias"][h] = d
         if hb.get("tipo") == "num" and not hab_hecho(hb, valor):
             return f"📝 <b>{e(hb['nombre'])}</b>: {valor:g} {e(hb.get('unidad', ''))} apuntado (tu objetivo es {num(hb.get('objetivo')) or 0:g}).\n" + habitos_txt(t, h)
+        if semanal(hb):
+            return f"✅ <b>{e(hb['nombre'])}</b> marcado: {hechos_semana(t, hb, h)}/{num(hb['semana']):g} esta semana.\n" + habitos_txt(t, h)
         return f"✅ <b>{e(hb['nombre'])}</b> marcado. 🔥 Racha: {racha(t, hb)}\n" + habitos_txt(t, h)
     if orden in ("gasto", "ingreso"):
         m = re.match(r"(\d+(?:[.,]\d+)?)\s*(?:€|eur|euros)?\s*(?:en |de |por )?(.*)", arg, re.S | re.I)

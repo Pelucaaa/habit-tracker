@@ -74,6 +74,7 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 
 - **Día**: marca tus hábitos (sí/no o cantidad, como horas de sueño). Cambia de día con las flechas.
 - **Racha** (llama): días seguidos cumpliendo ese hábito.
+- **Hábitos semanales** (como Ejercicio, 4 días/semana): en Configuración → Hábitos, al lado de "Sí / No", eliges cuántos días a la semana. Los días de descanso **no cuentan como fallo**: solo suman los días que lo haces (si vas 5, cuenta igual). Al lado ves "2/4 esta semana", la racha va en **semanas** cumpliendo la meta, y el aviso salta si la semana pasada no llegaste.
 - **Hábitos automáticos** (etiqueta "auto"): se marcan solos con tu journal (por ejemplo "Hice el plan del día antes de operar"). Los días que no operas no cuentan.
 - **Tareas del día**: al lado de los hábitos, en tarjetas y con cuántas llevas hechas. Debajo, las de **Esta semana** y el objetivo que acabe ese día.
 - **Nota del día**: un apunte corto de cómo fue el día o algo a recordar. Sale en el Calendario. La caja es pequeña y crece al escribir.

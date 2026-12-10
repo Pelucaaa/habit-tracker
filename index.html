@@ -138,6 +138,7 @@ tr.click{cursor:pointer;transition:background .15s}tr.click:hover{background:var
 .day.cd{min-height:104px}.hab-d{display:flex;align-items:center;gap:6px;margin:5px 0 3px}.hab-d .bar{flex:1;height:5px}.hab-d span{font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums}
 .day .t-d{color:var(--fg);font-weight:500;background:var(--soft);border-left:2px solid var(--fg);border-radius:4px;padding:1px 5px;margin-top:2px}.day .t-d.hecha{color:var(--mut);text-decoration:line-through;border-left-color:var(--line);font-weight:400}.day .mas{font-size:11px}
 .cd-t,.cd-mas{display:none}
+.sem-c{margin-left:4px;white-space:nowrap}.sem-c.pos{color:var(--pos)}
 .tg-al{margin:4px 0 0}.tg-al .chk{padding:5px 0;font-size:14px}
 .tg-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}.tg-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .tg-row>input,.tg-row>select{flex:1 1 120px;min-width:0;width:auto!important}.tg-row>.btn{flex:none}.tg-row{padding-bottom:8px;border-bottom:1px solid var(--line)}.tg-row:last-child{border:0}.tg-dias{display:flex;gap:3px;flex-wrap:wrap}.tg-dias button{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--mut);font:inherit;font-size:12px;cursor:pointer;transition:background .15s,color .15s}.tg-dias button.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
@@ -563,16 +564,29 @@ function autoVal(regla, id){
   return ts.every(disciplinado) && tradesTrasLimite(id)==0;
 }
 const valH = (h,id) => h.tipo=="auto" ? autoVal(h.regla,id) : dia(id).h[h.id];
-const aplica = (h,id) => valH(h,id)!==undefined || h.tipo!="auto";
+// hábitos semanales (ej. ejercicio 4 días/semana): los días de descanso no son fallo, solo cuentan los días que lo haces
+const semanal = h => h.tipo=="si" && +h.semana>0;
+const diasSemana = id => { const L=lunes(id); return [...Array(7)].map((_,i)=>{const d=new Date(L+"T12:00"); d.setDate(d.getDate()+i); return hoy(d)}); };
+const hechosSemana = (h,id) => diasSemana(id).filter(d=>hd(h,d)).length;
+const aplica = (h,id) => semanal(h) ? hd(h,id) : (valH(h,id)!==undefined || h.tipo!="auto");
 const hd = (h,id) => h.tipo=="auto" ? autoVal(h.regla,id)===true : hecho(h,dia(id).h[h.id]);
 const pctDia = id => { const hs=S.cfg.habitos.filter(h=>aplica(h,id)); if(!hs.length) return 0; return Math.round(100*hs.filter(h=>hd(h,id)).length/hs.length); };
-function racha(hb){ let n=0, d=new Date(); if(!hd(hb,hoy(d))) d.setDate(d.getDate()-1);
+// semanales: semanas seguidas cumpliendo la meta (la semana en curso solo cuenta si ya la has cumplido)
+function rachaSem(hb){ let n=0, d=new Date(); if(hechosSemana(hb,hoy(d))<+hb.semana) d.setDate(d.getDate()-7);
+  for(let i=0;i<60;i++,d.setDate(d.getDate()-7)){ if(hechosSemana(hb,hoy(d))>=+hb.semana) n++; else break; } return n; }
+function racha(hb){ if(semanal(hb)) return rachaSem(hb); let n=0, d=new Date(); if(!hd(hb,hoy(d))) d.setDate(d.getDate()-1);
   for(let i=0;i<400;i++,d.setDate(d.getDate()-1)){ const id=hoy(d); if(!aplica(hb,id)) continue; if(hd(hb,id)) n++; else break; } return n; }
 function ultimosDias(n){return [...Array(n)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-i);return hoy(d)})}
 function analisisHabitos(){
   const out=[], add=(tipo,txt,hab)=>out.push({tipo,txt,hab}), primero=Object.keys(S.dias).sort()[0]||hoy(), dias14=ultimosDias(14).filter(d=>d>=primero);
   const rDia = {}; S.trades.forEach(t=>{const k=t.fecha.slice(0,10); rDia[k]=(rDia[k]||0)+(+t.r||0)});
   S.cfg.habitos.forEach(h=>{
+    if(semanal(h)){ // semanales: se mira la semana pasada, no los días sueltos
+      const pas=new Date(); pas.setDate(pas.getDate()-7); const idp=hoy(pas);
+      if(lunes(idp)>=lunes(primero)){ const n=hechosSemana(h,idp), m=+h.semana;
+        if(n<m) add("mal",`"${h.nombre}": la semana pasada fueron ${n} de ${m} días.`,h.id);
+        else if(rachaSem(h)>=2) add("bien",`"${h.nombre}" va fuerte: ${rachaSem(h)} semanas seguidas cumpliendo ${m} días.`,h.id); }
+      return; }
     // solo cuenta desde el primer día que usaste la app, y a partir de 5 días
     const dA=dias14.filter(d=>aplica(h,d)), pct = Math.round(100*dA.filter(d=>hd(h,d)).length/(dA.length||1));
     if(dA.length<5) {}
@@ -610,7 +624,7 @@ function render(){
 }
 function inicio(){
   const h=new Date().getHours(), saludo=h<6?"Buenas noches":h<14?"Buenos días":h<21?"Buenas tardes":"Buenas noches";
-  const hs=S.cfg.habitos, d=dia(hoy()), hechos=hs.filter(x=>hd(x,hoy())).length;
+  const hs=S.cfg.habitos, d=dia(hoy()), hechos=hs.filter(x=>hd(x,hoy())).length, cuentan=hs.filter(x=>aplica(x,hoy())).length;
   const tHoy=S.trades.filter(t=>t.fecha.slice(0,10)==hoy());
   const mitad=(k,sec,titulo,sub,cl)=>{const u=S.cfg.portadas[k];
     return `<div class="half ${cl} ${u?"foto":""}" onclick="go('${sec}')">
@@ -620,7 +634,7 @@ function inicio(){
   return `<div class="split">
     ${mitad("homeJournal","journal","Journal",`${tHoy.length} trade(s) hoy${tHoy.length?" · "+fmtR(sum(tHoy.map(t=>+t.r||0))):""}`,"l")}
     <div class="mid" id="mid"></div>
-    ${mitad("homeHabitos","habitos","Hábitos",`${hechos} de ${hs.length} hechos hoy`,"r")}
+    ${mitad("homeHabitos","habitos","Hábitos",`${hechos} de ${cuentan} hechos hoy`,"r")}
     <div class="top"><b>${saludo}</b><div>${new Date().toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"})}</div>${frase("inicio","frase-home")}</div>
     <div class="zones home-z" id="zonesHome"></div>
     <button class="cfg" onclick="go('ajustes')">${ico("cfg")} Configuración</button></div>`;
@@ -917,8 +931,8 @@ async function guardarTrade(id){
 async function borrarTrade(id){ if(!confirm("¿Borrar este trade?")) return; await api("/api/trades/"+id,"DELETE"); S.trades=S.trades.filter(x=>x.id!=id); cerrar(); render(); }
 
 function habitos(){
-  const hs=S.cfg.habitos, top=Math.max(0,...hs.map(racha));
-  return `${hero("habitos","Hábitos",[`Hoy: ${hs.filter(h=>hd(h,hoy())).length} de ${hs.length}`,`${ico("flame")} Mejor racha activa: ${top} día${top==1?"":"s"}`])}
+  const hs=S.cfg.habitos, top=Math.max(0,...hs.filter(h=>!semanal(h)).map(racha));
+  return `${hero("habitos","Hábitos",[`Hoy: ${hs.filter(h=>hd(h,hoy())).length} de ${hs.filter(h=>aplica(h,hoy())).length}`,`${ico("flame")} Mejor racha activa: ${top} día${top==1?"":"s"}`])}
     ${hDia()}`;
 }
 function moverDia(n){ const d=new Date(V.dia+"T12:00"); d.setDate(d.getDate()+n); V.dia=hoy(d); render(); }
@@ -935,8 +949,8 @@ function hDia(){
           <span class="badge" title="Se marca solo con tu journal">auto</span></span><span class="small mut">${valH(h,V.dia)===undefined?"No operaste":valH(h,V.dia)?"Cumplido":"No cumplido"}</span>`
         :h.tipo=="num"?`<span class="n">${esc(h.nombre)}${avisoHab(h,ins)} <span class="mut small">(objetivo ${esc(h.objetivo)} ${esc(h.unidad||"")})</span></span>
           <input type="number" step="any" value="${v??""}" onchange="marcar('${h.id}',this.value===''?undefined:+this.value)"> ${hecho(h,v)?ico("ok","ic pos"):""}`
-        :`<label class="chk n" style="padding:0"><input type="checkbox" ${v===true?"checked":""} onchange="marcar('${h.id}',this.checked)">${esc(h.nombre)}${avisoHab(h,ins)}</label>`}
-        <span class="streak ${racha(h)>=3?"hot":""}" title="Racha de días seguidos">${ico("flame")} ${racha(h)}</span></div>`}).join(""):`<p class="mut small">Añade tus hábitos en Configuración.</p>`}
+        :`<label class="chk n" style="padding:0"><input type="checkbox" ${v===true?"checked":""} onchange="marcar('${h.id}',this.checked)">${esc(h.nombre)}${avisoHab(h,ins)}${semanal(h)?` <span class="mut small sem-c ${hechosSemana(h,V.dia)>=+h.semana?"pos":""}">${hechosSemana(h,V.dia)}/${h.semana} esta semana</span>`:""}</label>`}
+        <span class="streak ${racha(h)>=3?"hot":""}" title="${semanal(h)?"Semanas seguidas cumpliendo tu meta":"Racha de días seguidos"}">${ico("flame")} ${racha(h)}${semanal(h)?" sem":""}</span></div>`}).join(""):`<p class="mut small">Añade tus hábitos en Configuración.</p>`}
       </div>
       <div class="card dia-lado">${(()=>{const ta=tareasDe(V.dia), hc=ta.filter(t=>t.hecha).length; return `<div class="td-head"><b>Tareas del día</b>${ta.length?`<span class="td-cnt ${hc==ta.length?"ok":""}">${hc}/${ta.length} hechas</span>`:""}</div>
         ${ta.length?`<div class="td-list">${ta.sort((a,b)=>a.hecha-b.hecha).map(tdCard).join("")}</div>`
@@ -953,7 +967,7 @@ function semanaHabitos(){
   const hs=S.cfg.habitos, dias=[...Array(7)].map((_,i)=>{const d=new Date(lunes(V.dia)+"T12:00"); d.setDate(d.getDate()+i); return hoy(d)});
   return `<h2>Hábitos de la semana</h2><div class="card">${hs.map(h=>`<div class="habit"><span class="n">${esc(h.nombre)}</span>
       <span class="dots">${dias.map(d=>`<i class="${hd(h,d)?"on":""} ${d>hoy()?"fut":""}" title="${new Date(d+"T12:00").toLocaleDateString("es-ES",{weekday:"long",day:"numeric"})}"></i>`).join("")}</span>
-      <span class="small mut">${dias.filter(d=>hd(h,d)).length}/7</span></div>`).join("")||`<p class="mut small">Sin hábitos.</p>`}</div>`;
+      <span class="small ${semanal(h)&&dias.filter(d=>hd(h,d)).length>=+h.semana?"pos":"mut"}">${dias.filter(d=>hd(h,d)).length}/${semanal(h)?h.semana:7}</span></div>`).join("")||`<p class="mut small">Sin hábitos.</p>`}</div>`;
 }
 const tareasDe = id => S.tareas.filter(t=>!t.semana && t.fecha==id);
 async function guardarDia(d){ S.dias[d.id]=await guardar("dias",d); }
@@ -1360,6 +1374,7 @@ function ajustes(){
     <h2>Hábitos</h2><div class="card">${S.cfg.habitos.map((h,i)=>`<div class="habit">
         <input type="text" value="${esc(h.nombre)}" onchange="editHab(${i},'nombre',this.value)" style="flex:1">
         <select onchange="editHab(${i},'tipo',this.value)" style="width:auto"><option value="si" ${h.tipo=="si"?"selected":""}>Sí / No</option><option value="num" ${h.tipo=="num"?"selected":""}>Cantidad</option><option value="auto" ${h.tipo=="auto"?"selected":""}>Automático</option></select>
+        ${h.tipo=="si"?`<select title="Cada cuánto" onchange="editHab(${i},'semana',+this.value||0)" style="width:auto">${[0,1,2,3,4,5,6].map(n=>`<option value="${n}" ${(+h.semana||0)==n?"selected":""}>${n?n+" días/semana":"Todos los días"}</option>`).join("")}</select>`:""}
         ${h.tipo=="auto"?`<select onchange="editHab(${i},'regla',this.value)" style="width:auto">${Object.entries(REGLAS_AUTO).map(([k,t])=>`<option value="${k}" ${h.regla==k?"selected":""}>${t}</option>`).join("")}</select>`:""}
         ${h.tipo=="num"?`<input type="number" step="any" value="${esc(h.objetivo)}" title="Objetivo" onchange="editHab(${i},'objetivo',+this.value)" style="width:80px">
           <input type="text" value="${esc(h.unidad||"")}" placeholder="unidad" onchange="editHab(${i},'unidad',this.value)" style="width:80px">`:""}
@@ -1497,6 +1512,7 @@ function cargarS(t){
   cargarS(todoDe(C));
   red("/manual",{},4000).then(r=>r.ok?r.text():"").then(t=>{ if(t) S.manual=t; if(V.sec=="guia") render(); }).catch(()=>{}); // no frena el arranque
   if(!S.cfg.bootcamp) await aplicarBootcamp();
+  if(!S.cfg.migSemanal){ S.cfg.migSemanal=true; S.cfg.habitos.forEach(h=>{ if(h.tipo=="si" && !h.semana && /ejercicio|entren|gym|gimnasio/i.test(h.nombre)) h.semana=4; }); saveCfg(); }
   if(!S.cfg.autoInicial){ S.cfg.autoInicial=true; if(!S.cfg.habitos.some(h=>h.tipo=="auto")) S.cfg.habitos.push({id:"auto1",nombre:"Respeté mis reglas de trading",tipo:"auto",regla:"reglas"}); saveCfg(); }
   S.listo=true; render(); estadoSync(); setTimeout(revisarPendientes,800);
 })();
