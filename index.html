@@ -1597,6 +1597,11 @@ function cargarS(t){
   red("/manual",{},4000).then(r=>r.ok?r.text():"").then(t=>{ if(t) S.manual=t; if(V.sec=="guia") render(); }).catch(()=>{}); // no frena el arranque
   if(!S.cfg.bootcamp) await aplicarBootcamp();
   if(!S.cfg.migSemanal){ S.cfg.migSemanal=true; S.cfg.habitos.forEach(h=>{ if(h.tipo=="si" && !h.semana && /ejercicio|entren|gym|gimnasio/i.test(h.nombre)) h.semana=4; }); saveCfg(); }
+  // cambio pedido (12 dic): el objetivo "Primer cliente" se sustituye por la lista nueva de pasos (se mantiene lo ya hecho)
+  if(!S.cfg.migPrimerCliente){ S.cfg.migPrimerCliente=true; const viejo=S.objetivos.find(o=>/^primer cliente$/i.test((o.titulo||"").trim()));
+    const hecho=new Set((viejo?.pasos||[]).filter(x=>x.hecho).map(x=>x.t.replace(/\.$/,"").toLowerCase()));
+    if(viejo) await api("/api/objetivos/"+viejo.id,"DELETE"), S.objetivos=S.objetivos.filter(o=>o.id!=viejo.id);
+    await upsert("objetivos",{titulo:"Primer cliente",fecha:viejo?.fecha||"",pasos:["Elegir nicho", "Hacer la web de demo", "Hacer el vídeo general", "Hacer el guion de venta y la guía legal", "Hacer la lista de clientes en Excel", "Leer el guion y la guía legal", "Elegir los 10 primeros negocios", "Practicar el guion juntos", "Contactar negocios y enseñar el vídeo", "Agendar 1 llamada", "Preparar la demo con sus datos", "Hacer la llamada y enviar el presupuesto", "Cerrar la venta y cobrar", "Entregar la web y pedir una reseña"].map(t=>({t,hecho:hecho.has(t.toLowerCase())}))}); saveCfg(); }
   if(!S.cfg.migLaborable){ S.cfg.migLaborable=true; S.cfg.habitos.forEach(h=>{ if(h.tipo=="auto" || /plan|trading|operar|journal/i.test(h.nombre)) h.laborable=true; }); saveCfg(); }
   if(!S.cfg.autoInicial){ S.cfg.autoInicial=true; if(!S.cfg.habitos.some(h=>h.tipo=="auto")) S.cfg.habitos.push({id:"auto1",nombre:"Respeté mis reglas de trading",tipo:"auto",regla:"reglas"}); saveCfg(); }
   vaciarPapelera(true).catch(()=>{});
