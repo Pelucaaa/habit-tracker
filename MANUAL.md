@@ -64,6 +64,7 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 ### Calendario
 - Cada día en **verde** (ganancia) o **rojo** (pérdida) con su R. Los días de "no opero" salen en gris.
 - Toca un día para ver **solo lo de ese día**: sus trades (toca uno para abrirlo), errores, descripción, el plan del día y si no operaste.
+- Si el trade tiene captura, sale en pequeño: tócala y se abre en grande. Toca fuera, la × o Esc para cerrarla. En el formulario del trade también puedes tocar la captura para verla en grande.
 
 ### Estadísticas
 - Acierto, R total, medias, disciplina, **curva de equity** y desglose por nota, modelo, sesión, día, par, confluencia y **open de 15 min** (9:30, 9:45, 10:00, 10:15 NY), para ver en cuál rindes mejor.

@@ -254,6 +254,17 @@ header .tab{padding:7px 10px}
 .zones em{font-style:normal}.zones .zs{display:none}
 @media (max-width:1380px){header .tab{font-size:14px;padding:7px 8px;gap:5px}.logo{margin-right:10px}header .zones .zl{display:none}header .zones .zs{display:inline}header .zones{gap:10px}}
 @media (max-width:1260px){header .tab{font-size:0;gap:0}}
+/* fotos del día y visor */
+.dj-fotos{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.dj-foto{border:1px solid var(--line,#e5e4e0);background:none;padding:0;border-radius:10px;overflow:hidden;cursor:zoom-in;width:180px;text-align:left;transition:transform .2s,box-shadow .2s}
+.dj-foto:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.dj-foto img{display:block;width:100%;height:110px;object-fit:cover}
+.dj-foto span{display:block;font-size:12px;padding:6px 9px;color:#77756f}
+.visor{position:fixed;inset:0;z-index:999;background:rgba(10,10,9,.92);display:flex;align-items:center;justify-content:center;padding:24px;cursor:zoom-out;animation:fade .2s}
+.visor.sale{opacity:0;transition:opacity .18s}
+.visor img{max-width:100%;max-height:100%;border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.5);animation:in .25s var(--ease) both}
+.visor-x{position:absolute;top:14px;right:18px;background:none;border:0;color:#f2f1ed;font-size:34px;line-height:1;cursor:pointer}
+@media (max-width:720px){.dj-foto{width:calc(50% - 5px)}}
 /* reloj */
 .clockfull{position:fixed;inset:0;background:#0b0b0a;color:#f2f1ed;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;animation:fade .5s}
 .bigT{font:400 clamp(120px,22vw,300px)/.9 var(--serif);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
@@ -826,10 +837,15 @@ function verDiaJ(id){
     <div class="row"><h2 style="margin:0">${new Date(id+"T12:00").toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"}).replace(/^./,c=>c.toUpperCase())}</h2><div style="flex:1"></div><button class="btn" onclick="cerrar()">Cerrar</button></div>
     ${ts.length?`<div class="row fres" style="margin:10px 0"><span><b>${ts.length}</b> trade${ts.length>1?"s":""}</span><span class="${cls(r)}"><b>${fmtR(r)}</b></span></div>${tablaTrades(ts)}`:""}
     ${ts.filter(t=>t.desc||(t.errores||[]).length).map(t=>`<p class="small" style="margin:8px 0 0"><b>${esc(new Date(t.fecha).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"}))}</b>${(t.errores||[]).length?` <span class="neg">${esc(t.errores.join(", "))}</span>`:""}${t.desc?` · <span class="mut">${esc(t.desc)}</span>`:""}</p>`).join("")}
+    ${ts.some(t=>t.img)?`<div class="dj-fotos">${ts.filter(t=>t.img).map(t=>`<button class="dj-foto" title="Ver en grande" onclick="verFoto('${esc(t.img)}')"><img src="${esc(t.img)}" alt="Captura del trade" loading="lazy"><span>${esc(new Date(t.fecha).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"}))} · ${esc(t.par)}</span></button>`).join("")}</div>`:""}
     ${no?`<p style="margin:12px 0 0"><b>No operé</b>${no.motivo?` · <span class="mut">${esc(no.motivo)}</span>`:""}</p>`:""}
     ${p?`<p class="small" style="margin:14px 0 4px"><b>Plan del día</b></p><div class="plan-sum" style="margin:0"><span class="chip">${esc(p.bias)}</span>${p.dol?`<span><b>DOL:</b> ${esc(p.dol)}</span>`:""}${p.niveles?`<span><b>Key levels:</b> ${esc(p.niveles)}</span>`:""}</div>`:""}
   </div></div>`;
 }
+// visor de fotos: se abre encima de todo; clic o Esc para cerrar
+function verFoto(src){ const v=document.createElement("div"); v.className="visor"; v.innerHTML=`<img src="${src}" alt="Captura del trade"><button class="visor-x" title="Cerrar">×</button>`;
+  const fuera=()=>{ v.classList.add("sale"); setTimeout(()=>v.remove(),180); removeEventListener("keydown",esc_,true); }, esc_=e=>{ if(e.key=="Escape"){ e.stopPropagation(); fuera(); } };
+  v.onclick=fuera; addEventListener("keydown",esc_,true); document.body.appendChild(v); }
 /* ---------- calculadora de consistencia (prop firms) ---------- */
 const $f = n => isFinite(n) ? n.toLocaleString("es-ES",{maximumFractionDigits:2})+" $" : "–";
 function jCalc(){
@@ -964,7 +980,7 @@ function formTrade(t){
     <div style="margin-top:10px"><b class="small">Errores</b><div class="grid" style="gap:0">${checks("errores",c.errores,t.errores)}</div></div>
     <label class="f" style="margin-top:10px">Descripción<textarea name="desc" placeholder="Qué viste, cómo te sentiste, qué aprendiste…">${esc(t.desc)}</textarea></label>
     <label class="f">Captura (también puedes pegarla con Ctrl+V)<input type="file" accept="image/*" onchange="ponerImg(this.files[0])"></label>
-    <input type="hidden" name="img" value="${esc(t.img)}"><div id="prev">${t.img?`<img class="thumb" src="${esc(t.img)}">`:""}</div>
+    <input type="hidden" name="img" value="${esc(t.img)}"><div id="prev">${t.img?`<img class="thumb" src="${esc(t.img)}" style="cursor:zoom-in" onclick="verFoto(this.src)">`:""}</div>
     <div class="row" style="margin-top:16px">${t.id?`<button type="button" class="btn del" onclick="borrarTrade('${t.id}')">Borrar</button>`:""}<div style="flex:1"></div>
       <button type="button" class="btn" onclick="cerrar()">Cancelar</button><button class="btn pri">Guardar</button></div>
   </form></div></div>`;
