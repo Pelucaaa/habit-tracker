@@ -111,6 +111,10 @@ def hab_hecho(h, v):
 def hab_dia(t, fecha):
     return (t["dias"].get(fecha) or {}).get("h", {})
 
+def descansa(h, fecha):  # hábitos "Solo L-V": el finde no cuentan
+    d = datetime.date.fromisoformat(fecha) if isinstance(fecha, str) else fecha
+    return bool(h.get("laborable")) and d.weekday() >= 5
+
 def semanal(h): return h.get("tipo") == "si" and (num(h.get("semana")) or 0) > 0
 
 def hechos_semana(t, h, fecha):
@@ -126,7 +130,9 @@ def racha(t, h):
         return n
     d, n = hoy_dt().date(), 0
     if not hab_hecho(h, hab_dia(t, iso(d)).get(h["id"])): d -= datetime.timedelta(days=1)
-    while hab_hecho(h, hab_dia(t, iso(d)).get(h["id"])):
+    while n < 400:
+        if descansa(h, d): d -= datetime.timedelta(days=1); continue
+        if not hab_hecho(h, hab_dia(t, iso(d)).get(h["id"])): break
         n += 1; d -= datetime.timedelta(days=1)
     return n
 
@@ -147,7 +153,7 @@ def barra(p, n=10):
     return "▰" * k + "▱" * (n - k)
 
 def habitos_txt(t, fecha):
-    hs, vals = habitos(t), hab_dia(t, fecha)
+    hs, vals = [h for h in habitos(t) if not descansa(h, fecha)], hab_dia(t, fecha)
     if not hs: return ""
     ok = [h for h in hs if hab_hecho(h, vals.get(h["id"]))]
     cuentan = [h for h in hs if not semanal(h) or h in ok]  # los semanales no cuentan como fallo los días de descanso
@@ -229,7 +235,8 @@ def resumen_semana(t, hoy):
             n = sum(1 for d in dias if d <= iso(hoy) and hab_hecho(h, hab_dia(t, d).get(h["id"])))
             if semanal(h):
                 m = num(h["semana"]); filas.append(f"<code>{barra(100 * min(n, m) / m, 7)}</code> {e(h['nombre'])}  <i>{n}/{m:g}{' ✓' if n >= m else ''}</i>"); continue
-            filas.append(f"<code>{barra(100 * n / tope, 7)}</code> {e(h['nombre'])}  <i>{n}/{tope}</i>")
+            tp = sum(1 for d in dias[:tope] if not descansa(h, d)) or 1
+            filas.append(f"<code>{barra(100 * min(n, tp) / tp, 7)}</code> {e(h['nombre'])}  <i>{n}/{tp}</i>")
         out.append(sec("Hábitos") + "\n" + "\n".join(filas))
     ta = [x for x in t["tareas"] if (x.get("semana") == dias[0]) or (not x.get("semana") and (x.get("fecha") or "") in dias)]
     if ta: out.append(sec("Tareas") + f"\n{sum(1 for x in ta if x.get('hecha'))} de {len(ta)} hechas")

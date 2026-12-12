@@ -173,6 +173,11 @@ svg text{fill:var(--mut);font-size:11px}
 .nl{border-right:1px solid #262624;overflow:auto;display:flex;flex-direction:column}
 .nl .hd{display:flex;align-items:center;justify-content:space-between;padding:18px 18px 10px;font-size:30px}
 .nl .hd button,.ne .del{background:none;border:0;color:#f2f1ed;cursor:pointer;padding:6px;border-radius:8px;transition:background .2s}
+.nl .hd span{display:flex;gap:2px}
+.notes.pap-v{grid-template-columns:1fr}.pap-v .nl{border-right:0;max-height:none}
+.pap-info{padding:0 18px 12px;color:#9c9a94;font-size:13px;margin:0}
+.ni.pap{display:flex;align-items:center;gap:8px;cursor:default}.ni.pap>div{flex:1;min-width:0}.pap-info .pap-b{margin-left:8px}
+.pap-b{background:none;border:1px solid #3a3936;color:#f2f1ed;border-radius:30px;padding:5px 12px;font-size:12.5px;cursor:pointer;transition:background .2s}.pap-b:hover{background:#222220}
 .nl .hd button:hover,.ne .del:hover{background:#222220}
 .ni{padding:12px 18px;cursor:pointer;border-top:1px solid #1d1d1c;transition:background .2s;animation:in .4s var(--ease) both}
 .ni:hover{background:#181817}.ni.on{background:#232321}
@@ -265,7 +270,7 @@ header .tab{padding:7px 10px}
 .clockfull.crono .bigT{position:absolute;top:64px;font-size:44px;color:#77756f;animation:fade .5s}
 .clockfull.crono .bigD{display:none}
 .clockfull.crono .focus{margin-top:0;gap:22px}
-.clockfull.crono .focusT{font-size:clamp(110px,20vw,280px);line-height:.9;letter-spacing:-.03em;font-variant-numeric:tabular-nums;animation:in .5s var(--ease) both}
+.clockfull.crono .focusT{font-size:clamp(110px,20vw,280px);line-height:1;pointer-events:none;letter-spacing:-.03em;font-variant-numeric:tabular-nums;animation:in .5s var(--ease) both}
 .zones.big{position:absolute;bottom:28px;font-size:14px;gap:28px;color:#77756f}.zones.big b{color:#f2f1ed}
 /* tareas */
 .tasks{margin-top:10px}
@@ -588,7 +593,9 @@ const valH = (h,id) => h.tipo=="auto" ? autoVal(h.regla,id) : dia(id).h[h.id];
 const semanal = h => h.tipo=="si" && +h.semana>0;
 const diasSemana = id => { const L=lunes(id); return [...Array(7)].map((_,i)=>{const d=new Date(L+"T12:00"); d.setDate(d.getDate()+i); return hoy(d)}); };
 const hechosSemana = (h,id) => diasSemana(id).filter(d=>hd(h,d)).length;
-const aplica = (h,id) => semanal(h) ? hd(h,id) : (valH(h,id)!==undefined || h.tipo!="auto");
+const finde = id => [0,6].includes(new Date(id+"T12:00").getDay());
+const descansa = (h,id) => h.laborable && finde(id); // hábitos de lunes a viernes: el finde no cuentan
+const aplica = (h,id) => descansa(h,id) ? false : semanal(h) ? hd(h,id) : (valH(h,id)!==undefined || h.tipo!="auto");
 const hd = (h,id) => h.tipo=="auto" ? autoVal(h.regla,id)===true : hecho(h,dia(id).h[h.id]);
 const pctDia = id => { const hs=S.cfg.habitos.filter(h=>aplica(h,id)); if(!hs.length) return 0; return Math.round(100*hs.filter(h=>hd(h,id)).length/hs.length); };
 // semanales: semanas seguidas cumpliendo la meta (la semana en curso solo cuenta si ya la has cumplido)
@@ -805,13 +812,23 @@ function jCal(){
   const diasT=[...new Set(delMes.map(t=>t.fecha.slice(0,10)))], verdes=diasT.filter(d=>sum(tradesDia(d).map(t=>+t.r||0))>0).length;
   const celdas=[...Array(42)].map((_,i)=>{const d=new Date(ini); d.setDate(ini.getDate()+i); const id=hoy(d), ts=tradesDia(id), r=sum(ts.map(t=>+t.r||0));
     const no=dia(id).noOpero;
-    return `<div class="day jd ${ts.length?(r>0?"win":r<0?"loss":"even"):no?"noop-d":""} ${id.slice(0,7)!=V.jmes?"out":""} ${id==hoy()?"today":""}" ${ts.length?`onclick="V.filtro={};V.jsub='trades';render()"`:""}>
+    return `<div class="day jd ${ts.length?(r>0?"win":r<0?"loss":"even"):no?"noop-d":""} ${id.slice(0,7)!=V.jmes?"out":""} ${id==hoy()?"today":""}" ${ts.length||no?`onclick="verDiaJ('${id}')"`:""}>
       <div class="num">${d.getDate()}</div>${ts.length?`<b>${fmtR(r)}</b><span>${ts.length} trade${ts.length>1?"s":""}</span>`:no?`<span title="${esc(no.motivo)}">No operé</span>`:""}</div>`}).join("");
   return `<div class="row" style="margin:16px 0"><button class="btn" onclick="moverJMes(-1)">‹</button>
       <b style="min-width:160px;text-align:center">${pri.toLocaleDateString("es-ES",{month:"long",year:"numeric"}).replace(/^./,c=>c.toUpperCase())}</b>
       <button class="btn" onclick="moverJMes(1)">›</button><div style="flex:1"></div>
       <span class="small">Mes: <b class="${cls(rM)}">${fmtR(rM)}</b> · ${verdes} de ${diasT.length} días en verde</span></div>
     <div class="cal">${["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"].map(x=>`<div class="h">${x}</div>`).join("")}${celdas}</div>`;
+}
+function verDiaJ(id){
+  const ts=tradesDia(id).sort((a,b)=>a.fecha<b.fecha?-1:1), r=sum(ts.map(t=>+t.r||0)), d=dia(id), p=d.plan, no=d.noOpero;
+  $("#modal").innerHTML=`<div class="modal" onclick="if(event.target==this)cerrar()"><div class="card">
+    <div class="row"><h2 style="margin:0">${new Date(id+"T12:00").toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"}).replace(/^./,c=>c.toUpperCase())}</h2><div style="flex:1"></div><button class="btn" onclick="cerrar()">Cerrar</button></div>
+    ${ts.length?`<div class="row fres" style="margin:10px 0"><span><b>${ts.length}</b> trade${ts.length>1?"s":""}</span><span class="${cls(r)}"><b>${fmtR(r)}</b></span></div>${tablaTrades(ts)}`:""}
+    ${ts.filter(t=>t.desc||(t.errores||[]).length).map(t=>`<p class="small" style="margin:8px 0 0"><b>${esc(new Date(t.fecha).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"}))}</b>${(t.errores||[]).length?` <span class="neg">${esc(t.errores.join(", "))}</span>`:""}${t.desc?` · <span class="mut">${esc(t.desc)}</span>`:""}</p>`).join("")}
+    ${no?`<p style="margin:12px 0 0"><b>No operé</b>${no.motivo?` · <span class="mut">${esc(no.motivo)}</span>`:""}</p>`:""}
+    ${p?`<p class="small" style="margin:14px 0 4px"><b>Plan del día</b></p><div class="plan-sum" style="margin:0"><span class="chip">${esc(p.bias)}</span>${p.dol?`<span><b>DOL:</b> ${esc(p.dol)}</span>`:""}${p.niveles?`<span><b>Key levels:</b> ${esc(p.niveles)}</span>`:""}</div>`:""}
+  </div></div>`;
 }
 /* ---------- calculadora de consistencia (prop firms) ---------- */
 const $f = n => isFinite(n) ? n.toLocaleString("es-ES",{maximumFractionDigits:2})+" $" : "–";
@@ -965,12 +982,12 @@ async function borrarTrade(id){ if(!confirm("¿Borrar este trade?")) return; awa
 
 function habitos(){
   const hs=S.cfg.habitos, top=Math.max(0,...hs.filter(h=>!semanal(h)).map(racha));
-  return `${hero("habitos","Hábitos",[`Hoy: ${hs.filter(h=>hd(h,hoy())).length} de ${hs.filter(h=>aplica(h,hoy())).length}`,`${ico("flame")} Mejor racha activa: ${top} día${top==1?"":"s"}`])}
+  return `${hero("habitos","Hábitos",[`Hoy: ${hs.filter(h=>aplica(h,hoy())&&hd(h,hoy())).length} de ${hs.filter(h=>aplica(h,hoy())).length}`,`${ico("flame")} Mejor racha activa: ${top} día${top==1?"":"s"}`])}
     ${hDia()}`;
 }
 function moverDia(n){ const d=new Date(V.dia+"T12:00"); d.setDate(d.getDate()+n); V.dia=hoy(d); render(); }
 function hDia(){
-  const d=dia(V.dia), p=pctDia(V.dia), hs=S.cfg.habitos;
+  const d=dia(V.dia), p=pctDia(V.dia), hs=S.cfg.habitos.filter(h=>!descansa(h,V.dia));
   const tD=S.trades.filter(t=>t.fecha.slice(0,10)==V.dia), ins=analisisHabitos();
   return `<div class="row" style="margin:16px 0"><button class="btn" onclick="moverDia(-1)">‹</button>
       <b style="min-width:220px;text-align:center">${new Date(V.dia+"T12:00").toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"})}</b>
@@ -1000,7 +1017,7 @@ function semanaHabitos(){
   const hs=S.cfg.habitos, dias=[...Array(7)].map((_,i)=>{const d=new Date(lunes(V.dia)+"T12:00"); d.setDate(d.getDate()+i); return hoy(d)});
   return `<h2>Hábitos de la semana</h2><div class="card">${hs.map(h=>`<div class="habit"><span class="n">${esc(h.nombre)}</span>
       <span class="dots">${dias.map(d=>`<i class="${hd(h,d)?"on":""} ${d>hoy()?"fut":""}" title="${new Date(d+"T12:00").toLocaleDateString("es-ES",{weekday:"long",day:"numeric"})}"></i>`).join("")}</span>
-      <span class="small ${semanal(h)&&dias.filter(d=>hd(h,d)).length>=+h.semana?"pos":"mut"}">${dias.filter(d=>hd(h,d)).length}/${semanal(h)?h.semana:7}</span></div>`).join("")||`<p class="mut small">Sin hábitos.</p>`}</div>`;
+      <span class="small ${semanal(h)&&dias.filter(d=>hd(h,d)).length>=+h.semana?"pos":"mut"}">${dias.filter(d=>hd(h,d)).length}/${semanal(h)?h.semana:h.laborable?5:7}</span></div>`).join("")||`<p class="mut small">Sin hábitos.</p>`}</div>`;
 }
 const tareasDe = id => S.tareas.filter(t=>!t.semana && t.fecha==id);
 async function guardarDia(d){ S.dias[d.id]=await guardar("dias",d); }
@@ -1034,10 +1051,11 @@ function hCal(){
 }
 
 function notas(){
-  const ns=[...S.notas].sort((a,b)=>a.mod<b.mod?1:-1), n=S.notas.find(x=>x.id==V.nota);
+  const pap=S.notas.filter(x=>x.borrada).sort((a,b)=>a.borrada<b.borrada?1:-1); if(V.papelera) return papelera(pap);
+  const ns=S.notas.filter(x=>!x.borrada).sort((a,b)=>a.mod<b.mod?1:-1), n=S.notas.find(x=>x.id==V.nota);
   const tit=t=>(t||"").split("\n")[0].trim()||"Nota nueva", fecha=m=>new Date(m).toLocaleDateString("es-ES",{day:"numeric",month:"short"});
   return `<div class="notes">
-    <div class="nl"><div class="hd">Notas<button title="Nueva nota" onclick="nuevaNota()">${ico("plus")}</button></div>
+    <div class="nl"><div class="hd">Notas<span><button title="Papelera" onclick="V.papelera=true;render()">${ico("trash")}</button><button title="Nueva nota" onclick="nuevaNota()">${ico("plus")}</button></span></div>
       ${ns.map(x=>`<div class="ni ${x.id==V.nota?"on":""}" onclick="V.nota='${x.id}';render()"><b>${esc(tit(x.texto))}</b><span>${fecha(x.mod)} · ${esc((x.texto||"").split("\n").slice(1).join(" ").trim()||"Sin más texto")}</span></div>`).join("")}</div>
     <div class="ne">${n?`<div class="meta"><span>${new Date(n.mod).toLocaleString("es-ES",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})}</span>
         <button class="del" title="Borrar nota" onclick="borrarNota('${n.id}')">${ico("trash")}</button></div>
@@ -1049,7 +1067,21 @@ let tNota;
 function escribirNota(txt){ const n=S.notas.find(x=>x.id==V.nota); n.texto=txt; n.mod=new Date().toISOString();
   const b=document.querySelector(".ni.on b"); if(b) b.textContent=txt.split("\n")[0].trim()||"Nota nueva";
   clearTimeout(tNota); tNota=setTimeout(()=>guardar("notas",n),400); }
-async function borrarNota(id){ if(!confirm("¿Borrar esta nota?")) return; await api("/api/notas/"+id,"DELETE"); S.notas=S.notas.filter(x=>x.id!=id); V.nota=null; render(); }
+// papelera: las notas borradas se guardan 15 días y luego se eliminan solas
+const DIAS_PAPELERA=15;
+async function borrarNota(id){ const n=S.notas.find(x=>x.id==id); n.borrada=new Date().toISOString(); await upsert("notas",n); V.nota=null; render(); }
+async function restaurarNota(id){ const n=S.notas.find(x=>x.id==id); delete n.borrada; await upsert("notas",n); V.papelera=false; V.nota=id; render(); }
+async function eliminarNota(id){ if(!confirm("¿Eliminar esta nota para siempre?")) return; await api("/api/notas/"+id,"DELETE"); S.notas=S.notas.filter(x=>x.id!=id); render(); }
+async function vaciarPapelera(auto){ const lim=Date.now()-DIAS_PAPELERA*864e5, ids=S.notas.filter(x=>x.borrada && (!auto || new Date(x.borrada)<lim)).map(x=>x.id);
+  if(!ids.length || (!auto && !confirm(`¿Eliminar ${ids.length} nota${ids.length>1?"s":""} para siempre?`))) return;
+  for(const id of ids) await api("/api/notas/"+id,"DELETE"); S.notas=S.notas.filter(x=>!ids.includes(x.id)); if(!auto) render(); }
+function papelera(pap){
+  const queda=n=>Math.max(0,DIAS_PAPELERA-Math.floor((Date.now()-new Date(n.borrada))/864e5));
+  return `<div class="notes pap-v"><div class="nl"><div class="hd">Papelera<button title="Volver a notas" onclick="V.papelera=false;render()">${ico("arrow","ic flip")}</button></div>
+    <p class="pap-info">Las notas borradas se eliminan solas a los ${DIAS_PAPELERA} días.${pap.length?` <button class="pap-b" onclick="vaciarPapelera()">Vaciar papelera</button>`:""}</p>
+    ${pap.map(x=>`<div class="ni pap"><div><b>${esc((x.texto||"").split("\n")[0].trim()||"Nota sin título")}</b><span>Se borra en ${queda(x)} día${queda(x)==1?"":"s"}</span></div>
+      <button class="pap-b" onclick="restaurarNota('${x.id}')">Restaurar</button><button class="pap-b" onclick="eliminarNota('${x.id}')">Eliminar</button></div>`).join("")||`<div class="vacio" style="padding:40px 18px">La papelera está vacía</div>`}</div></div>`;
+}
 
 
 /* ---------- genéricos ---------- */
@@ -1076,6 +1108,8 @@ function tick(){
   if(ft && f){ const ms=f.pausa??(f.fin-Date.now()); ft.textContent=`${Math.floor(ms/6e4)}:${String(Math.floor(ms/1e3)%60).padStart(2,"0")}`; $("#focusBar").style.width=100*(1-ms/f.dur)+"%"; }
 }
 setInterval(tick,1000);
+// sonido suave al empezar (sube) y al parar (baja) el cronómetro o el temporizador
+function son(on){ try{ const a=new AudioContext(); (on?[660,990]:[990,660]).forEach((f,i)=>{const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+i*.09; o.type="sine"; o.frequency.value=f; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.12,t+.015); g.gain.exponentialRampToValueAtTime(.001,t+.18); o.connect(g).connect(a.destination); o.start(t); o.stop(t+.2);}); setTimeout(()=>a.close(),600); }catch(e){} }
 function aviso(){ try{ const a=new AudioContext(); [0,.35,.7].forEach(t=>{const o=a.createOscillator(),g=a.createGain(); o.frequency.value=880; g.gain.setValueAtTime(.2,a.currentTime+t); g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t+.3); o.connect(g).connect(a.destination); o.start(a.currentTime+t); o.stop(a.currentTime+t+.3);}); }catch(e){} }
 
 /* ---------- reloj ---------- */
@@ -1087,16 +1121,16 @@ function reloj(){
     <div class="bigT" id="bigT"></div>
     <div class="bigD">${new Date().toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"}).replace(/^./,c=>c.toUpperCase())}</div>
     <div class="focus">${V.crono?`<span>Cronómetro</span><div class="focusT" id="cronoT">0:00:00</div>
-        <div class="row" style="justify-content:center"><button class="fbtn" onclick="pausarCrono()">${V.crono.desde?"Pausar":"Seguir"}</button><button class="fbtn" onclick="V.crono={acum:0,desde:V.crono.desde?Date.now():null};tick()">Reiniciar</button><button class="fbtn" onclick="V.crono=null;render()">Cerrar</button></div>`
+        <div class="row" style="justify-content:center"><button class="fbtn" onclick="pausarCrono()">${V.crono.desde?"Pausar":"Seguir"}</button><button class="fbtn" onclick="V.crono={acum:0,desde:V.crono.desde?Date.now():null};tick()">Reiniciar</button><button class="fbtn" onclick="if(V.crono.desde)son(false);V.crono=null;render()">Cerrar</button></div>`
       :f?`<div class="focusT" id="focusT"></div><div class="bar"><i id="focusBar"></i></div>
-        <div class="row" style="justify-content:center"><button class="fbtn" onclick="pausarFoco()">${f.pausa!=null?"Seguir":"Pausar"}</button><button class="fbtn" onclick="V.focus=null;render()">Terminar</button></div>`
-      :`<span>Temporizador de foco</span><div class="row" style="justify-content:center">${[25,50,90].map(m=>`<button class="fbtn" onclick="empezarFoco(${m})">${m} min</button>`).join("")}<button class="fbtn" onclick="V.crono={acum:0,desde:Date.now()};render()">Cronómetro</button></div>`}</div>
+        <div class="row" style="justify-content:center"><button class="fbtn" onclick="pausarFoco()">${f.pausa!=null?"Seguir":"Pausar"}</button><button class="fbtn" onclick="son(false);V.focus=null;render()">Terminar</button></div>`
+      :`<span>Temporizador de foco</span><div class="row" style="justify-content:center">${[25,50,90].map(m=>`<button class="fbtn" onclick="empezarFoco(${m})">${m} min</button>`).join("")}<button class="fbtn" onclick="son(true);V.crono={acum:0,desde:Date.now()};render()">Cronómetro</button></div>`}</div>
     <div class="zones big" id="zonesBig"></div></div>`;
 }
 const cronoMs = () => V.crono ? V.crono.acum + (V.crono.desde ? Date.now()-V.crono.desde : 0) : 0;
-function pausarCrono(){ const c=V.crono; if(c.desde){ c.acum=cronoMs(); c.desde=null; } else c.desde=Date.now(); render(); }
-function empezarFoco(m){ V.focus={dur:m*6e4, fin:Date.now()+m*6e4}; render(); }
-function pausarFoco(){ const f=V.focus; if(f.pausa!=null){ f.fin=Date.now()+f.pausa; f.pausa=null; } else f.pausa=f.fin-Date.now(); render(); }
+function pausarCrono(){ const c=V.crono; son(!c.desde); if(c.desde){ c.acum=cronoMs(); c.desde=null; } else c.desde=Date.now(); render(); }
+function empezarFoco(m){ son(true); V.focus={dur:m*6e4, fin:Date.now()+m*6e4}; render(); }
+function pausarFoco(){ const f=V.focus; son(f.pausa!=null); if(f.pausa!=null){ f.fin=Date.now()+f.pausa; f.pausa=null; } else f.pausa=f.fin-Date.now(); render(); }
 
 /* ---------- tareas ---------- */
 function tareas(){
@@ -1388,7 +1422,7 @@ function buscar(q){
   q=q.trim().toLowerCase(); const el=$("#res"); if(q.length<2) return el.innerHTML=`<p class="mut small">Escribe al menos 2 letras.</p>`;
   const has=(...xs)=>xs.flat().filter(Boolean).join(" ").toLowerCase().includes(q);
   const tr=S.trades.filter(t=>has(t.par,t.setup,t.sesion,t.dir,t.desc,t.errores,t.conf,"nota "+nota(t))).sort((a,b)=>a.fecha<b.fecha?1:-1).slice(0,8);
-  const no=S.notas.filter(n=>has(n.texto)).slice(0,6), ta=S.tareas.filter(t=>has(t.texto)).slice(0,6);
+  const no=S.notas.filter(n=>!n.borrada&&has(n.texto)).slice(0,6), ta=S.tareas.filter(t=>has(t.texto)).slice(0,6);
   const sec=(t,items)=>items.length?`<h3>${t}</h3>${items.join("")}`:"";
   el.innerHTML = (tr.length+no.length+ta.length) ? sec("Trades",tr.map(t=>`<button class="hit" onclick="cerrar();formTrade(S.trades.find(x=>x.id=='${t.id}'))"><span>${esc(new Date(t.fecha).toLocaleDateString("es-ES",{day:"numeric",month:"short"}))} · ${esc(t.setup)} · ${esc(t.sesion)}${t.desc?`<small>${esc(t.desc.slice(0,90))}</small>`:""}</span><b class="${cls(+t.r)}">${fmtR(+t.r||0)}</b></button>`))
     + sec("Notas",no.map(n=>`<button class="hit" onclick="cerrar();V.nota='${n.id}';go('notas')"><span>${esc((n.texto||"").split("\n")[0]||"Nota")}<small>${esc((n.texto||"").split("\n").slice(1).join(" ").slice(0,90))}</small></span></button>`))
@@ -1411,6 +1445,7 @@ function ajustes(){
         ${h.tipo=="auto"?`<select onchange="editHab(${i},'regla',this.value)" style="width:auto">${Object.entries(REGLAS_AUTO).map(([k,t])=>`<option value="${k}" ${h.regla==k?"selected":""}>${t}</option>`).join("")}</select>`:""}
         ${h.tipo=="num"?`<input type="number" step="any" value="${esc(h.objetivo)}" title="Objetivo" onchange="editHab(${i},'objetivo',+this.value)" style="width:80px">
           <input type="text" value="${esc(h.unidad||"")}" placeholder="unidad" onchange="editHab(${i},'unidad',this.value)" style="width:80px">`:""}
+        ${semanal(h)?"":`<label class="chk" title="Sábado y domingo no cuenta ni avisa"><input type="checkbox" ${h.laborable?"checked":""} onchange="editHab(${i},'laborable',this.checked)">Solo L-V</label>`}
         <button class="btn del" onclick="quitar('habitos',${i})">×</button></div>`).join("")}
       <button class="btn" style="margin-top:10px" onclick="S.cfg.habitos.push({id:'h'+Date.now(),nombre:'Nuevo hábito',tipo:'si',objetivo:1,unidad:''});saveCfg();render()">+ Añadir hábito</button></div>
     <h2>Reglas de riesgo</h2><div class="card"><div class="grid">${num("limite","Límite de pérdida diario","R")}${num("perdidas","Pausa tras pérdidas seguidas","pérdidas")}${num("cooldown","Duración de la pausa","min")}${num("maxTrades","Máximo de trades al día","trades")}</div>
@@ -1546,7 +1581,9 @@ function cargarS(t){
   red("/manual",{},4000).then(r=>r.ok?r.text():"").then(t=>{ if(t) S.manual=t; if(V.sec=="guia") render(); }).catch(()=>{}); // no frena el arranque
   if(!S.cfg.bootcamp) await aplicarBootcamp();
   if(!S.cfg.migSemanal){ S.cfg.migSemanal=true; S.cfg.habitos.forEach(h=>{ if(h.tipo=="si" && !h.semana && /ejercicio|entren|gym|gimnasio/i.test(h.nombre)) h.semana=4; }); saveCfg(); }
+  if(!S.cfg.migLaborable){ S.cfg.migLaborable=true; S.cfg.habitos.forEach(h=>{ if(h.tipo=="auto" || /plan|trading|operar|journal/i.test(h.nombre)) h.laborable=true; }); saveCfg(); }
   if(!S.cfg.autoInicial){ S.cfg.autoInicial=true; if(!S.cfg.habitos.some(h=>h.tipo=="auto")) S.cfg.habitos.push({id:"auto1",nombre:"Respeté mis reglas de trading",tipo:"auto",regla:"reglas"}); saveCfg(); }
+  vaciarPapelera(true).catch(()=>{});
   S.listo=true; render(); estadoSync(); setTimeout(revisarPendientes,800);
 })();
 </script>

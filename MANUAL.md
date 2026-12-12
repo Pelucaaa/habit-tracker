@@ -63,6 +63,7 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 
 ### Calendario
 - Cada día en **verde** (ganancia) o **rojo** (pérdida) con su R. Los días de "no opero" salen en gris.
+- Toca un día para ver **solo lo de ese día**: sus trades (toca uno para abrirlo), errores, descripción, el plan del día y si no operaste.
 
 ### Estadísticas
 - Acierto, R total, medias, disciplina, **curva de equity** y desglose por nota, modelo, sesión, día, par, confluencia y **open de 15 min** (9:30, 9:45, 10:00, 10:15 NY), para ver en cuál rindes mejor.
@@ -77,6 +78,7 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 - **Día**: marca tus hábitos (sí/no o cantidad, como horas de sueño). Cambia de día con las flechas.
 - **Racha** (llama): días seguidos cumpliendo ese hábito.
 - **Hábitos semanales** (como Ejercicio, 4 días/semana): en Configuración → Hábitos, al lado de "Sí / No", eliges cuántos días a la semana. Los días de descanso **no cuentan como fallo**: solo suman los días que lo haces (si vas 5, cuenta igual). Al lado ves "2/4 esta semana", la racha va en **semanas** cumpliendo la meta, y el aviso salta si la semana pasada no llegaste.
+- **Solo L-V**: en Configuración → Hábitos marca "Solo L-V" en los hábitos que no se hacen el finde (preparar el plan, seguir el plan de trading…). Sábado y domingo no salen, no cuentan ni rompen la racha, y el bot tampoco los pide. Los de trading ya vienen marcados.
 - **Hábitos automáticos** (etiqueta "auto"): se marcan solos con tu journal (por ejemplo "Hice el plan del día antes de operar"). Los días que no operas no cuentan.
 - **Tareas del día**: al lado de los hábitos, en tarjetas y con cuántas llevas hechas. Debajo, las de **Esta semana** y el objetivo que acabe ese día.
 - **Nota del día**: un apunte corto de cómo fue el día o algo a recordar. Sale en el Calendario. La caja es pequeña y crece al escribir.
@@ -127,6 +129,7 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 
 - Fondo negro, estilo móvil. **+** para crear una nota. La primera línea es el título. Se guarda sola.
 - Ya tienes una nota con el **resumen de la estrategia del bootcamp** (horario, modelos, checklist, gestión). Puedes editarla.
+- **Papelera** (icono de papelera arriba, al lado del +): las notas que borras van ahí. Puedes **Restaurar** o **Eliminar** para siempre. Se borran solas a los **15 días**.
 
 ## Muro
 
@@ -140,6 +143,7 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 
 - La hora en grande sobre negro. **Pantalla completa** arriba a la derecha.
 - **Temporizador de foco**: 25, 50 o 90 minutos. Suena al terminar.
+- Hace un sonido suave al empezar (sube) y al parar o pausar (baja), tanto en el temporizador como en el cronómetro.
 - **Cronómetro**: cuenta hacia arriba, con pausa y reinicio. Al abrirlo se pone en grande en el centro y la hora pasa a pequeña arriba.
 
 ## Configuración (icono de ajustes, arriba a la derecha)
