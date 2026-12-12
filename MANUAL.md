@@ -140,7 +140,7 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 
 - La hora en grande sobre negro. **Pantalla completa** arriba a la derecha.
 - **Temporizador de foco**: 25, 50 o 90 minutos. Suena al terminar.
-- **Cronómetro**: cuenta hacia arriba, con pausa y reinicio.
+- **Cronómetro**: cuenta hacia arriba, con pausa y reinicio. Al abrirlo se pone en grande en el centro y la hora pasa a pequeña arriba.
 
 ## Configuración (icono de ajustes, arriba a la derecha)
 

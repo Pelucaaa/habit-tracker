@@ -262,6 +262,10 @@ header .tab{padding:7px 10px}
 .clockfull .back{position:absolute;top:22px;left:24px;background:none;border:0;color:#9c9a94;cursor:pointer;display:flex;gap:6px;align-items:center;font-size:13px}
 .clockfull .back:hover{color:#f2f1ed}.clockfull .back.fs{left:auto;right:24px}
 .ic.flip{transform:scaleX(-1)}
+.clockfull.crono .bigT{position:absolute;top:64px;font-size:44px;color:#77756f;animation:fade .5s}
+.clockfull.crono .bigD{display:none}
+.clockfull.crono .focus{margin-top:0;gap:22px}
+.clockfull.crono .focusT{font-size:clamp(110px,20vw,280px);line-height:.9;letter-spacing:-.03em;font-variant-numeric:tabular-nums;animation:in .5s var(--ease) both}
 .zones.big{position:absolute;bottom:28px;font-size:14px;gap:28px;color:#77756f}.zones.big b{color:#f2f1ed}
 /* tareas */
 .tasks{margin-top:10px}
@@ -1077,7 +1081,7 @@ function aviso(){ try{ const a=new AudioContext(); [0,.35,.7].forEach(t=>{const 
 /* ---------- reloj ---------- */
 function reloj(){
   const f=V.focus;
-  return `<div class="clockfull">
+  return `<div class="clockfull${V.crono?" crono":""}">
     <button class="back" onclick="go(V.prev||'inicio')">${ico("arrow","ic flip")} Salir</button>
     <button class="back fs" onclick="document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()">Pantalla completa</button>
     <div class="bigT" id="bigT"></div>
