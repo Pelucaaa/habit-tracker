@@ -973,7 +973,7 @@ const modeloAct = () => MODELOS.find(m=>m.id==V.mod) || MODELOS[0];
 const ejemplosDe = m => S.cfg.modelosEj?.[m.id] || (m.id=="aplus"&&S.cfg.modeloEj) || m.ej.map(k=>EJ_IMG[k]);
 
 function modeloSVG(m,dir){
-  const largo=dir=="Largo", {C,ext={},ent,els,lrl=[]}=m.g, W=760,H=300, x=i=>40+i*26, y=v=>14+(largo?90-v:v-10)*(H-28)/80;
+  const largo=dir=="Largo", {C,ext={},ent,els,lrl=[]}=m.g, W=760,H=460, x=i=>40+i*26, y=v=>14+(largo?90-v:v-10)*(H-28)/80;
   const L=t=>(t||"").split("|")[largo?0:1]??t, X0=i=>i==null?10:x(i)-10, X1=i=>i==null?W-10:x(i)+10;
   const hi=[], lo=[];
   const velas=C.map((c,i)=>{ const o=i?C[i-1]:c-2, w=[2,1.5,2.5,1,3,1.5,2][i%7]; hi[i]=Math.max(o,c)+w; lo[i]=ext[i]??Math.min(o,c)-w;
