@@ -298,6 +298,14 @@ header .tab{padding:7px 10px}
 .m-del{background:none;border:0;color:var(--mut);font-size:12px;cursor:pointer;padding:0;margin-top:10px;opacity:0;transition:opacity .2s}.m-card:hover .m-del{opacity:1}
 @media (max-width:900px){.m-pasos{grid-template-columns:1fr 1fr}.m-paso::after{display:none}}
 @media (max-width:820px){.mm{grid-template-columns:1fr;gap:14px}.mm-c{order:-1;width:200px;margin:6px auto 12px}.mm-n::after{display:none}.m-ej{grid-template-columns:1fr}.m-del{opacity:1}.m-scroll{overflow-x:auto;margin:0 -20px;padding:0 20px}.msvg{min-width:620px}}
+.m-modelos{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0 6px;margin-bottom:10px}.m-modelos::-webkit-scrollbar{display:none}
+.m-modelos button{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:12px;padding:8px 14px;cursor:pointer;transition:background .2s,border-color .2s}
+.m-modelos button b{font:400 17px/1.2 var(--serif)}.m-modelos button small{font-size:11.5px;color:var(--mut)}
+.m-modelos button:hover{border-color:var(--mut)}.m-modelos button.on{background:var(--acc);color:var(--acc-fg);border-color:var(--acc)}.m-modelos button.on small{color:inherit;opacity:.7}
+.m-modelos button.concepto{border-style:dashed}
+.msvg .m-disc{fill:var(--pos);opacity:.07}.msvg .m-prem{fill:var(--neg);opacity:.07}.msvg .m-tp{fill:var(--pos);opacity:.16}.msvg .m-out{fill:var(--mut);opacity:.1}
+.msvg .m-eq{stroke:var(--mut);stroke-dasharray:6 4}.msvg .m-liq{stroke:var(--mut);stroke-dasharray:2 3}.msvg .m-v{stroke:var(--line);stroke-dasharray:3 4}.msvg .m-lrl{stroke:var(--fg);stroke-width:1.5}.msvg .ml.z{font-weight:500}
+.m-vacio{border:1px dashed var(--line);border-radius:14px;padding:28px;text-align:center;color:var(--mut);font-size:14px}
 /* fotos del día y visor */
 .dj-fotos{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .dj-foto{border:1px solid var(--line,#e5e4e0);background:none;padding:0;border-radius:10px;overflow:hidden;cursor:zoom-in;width:180px;text-align:left;transition:transform .2s,box-shadow .2s}
@@ -893,64 +901,127 @@ function verDiaJ(id){
 function verFoto(src){ const v=document.createElement("div"); v.className="visor"; v.innerHTML=`<img src="${src}" alt="Captura del trade"><button class="visor-x" title="Cerrar">×</button>`;
   const fuera=()=>{ v.classList.add("sale"); setTimeout(()=>v.remove(),180); removeEventListener("keydown",esc_,true); }, esc_=e=>{ if(e.key=="Escape"){ e.stopPropagation(); fuera(); } };
   v.onclick=fuera; addEventListener("keydown",esc_,true); document.body.appendChild(v); }
-/* ---------- modelo de entrada: mapa visual de la estrategia con ejemplos ---------- */
-const MODELO_RAMAS=[
-  ["l","1","Contexto","El precio llega a un FVG de temporalidad alta",["FVG 15m","FVG 1H","FVG diario"]],
-  ["l","2","Momento","Solo en la sesión que opero",["Apertura 9:30","NY AM 9:30-11:00"]],
-  ["l","3","Stop","En la mecha de la barrida",["Alto/bajo protegido","Sin LRL ni EQH/EQL dentro"]],
-  ["r","4","Liquidez","Barre los stops del otro lado",["Máx/mín del rango","Premarket","LRL barrida"]],
-  ["r","5","Gatillo","IFVG: el FVG se cierra con cuerpo al otro lado",["IFVG 1m","IFVG 5m","Entro al cierre"]],
-  ["r","6","Objetivo","El DOL, a favor de la liquidez",["Liquidez contraria $$$","FVG 1H","Mínimo 1:1"]]];
-const MODELO_NO=["Sin barrida de liquidez","Sin FVG de TF alta","Sin IFVG","Objetivo por debajo de 1:1","Fuera de 9:30-11:00"];
-const MODELO_PASOS=[["FVG alto","Marco el FVG de 15m, 1H o diario donde llega el precio."],["Barrida","Espero que se lleve la liquidez: rango, premarket o LRL."],["IFVG","Entro cuando el FVG de 1m o 5m se invierte."],["Stop","En la mecha de la barrida."],["DOL","Salgo en la liquidez contraria o en el FVG de 1H."]];
-const MODELO_EJ=[
-  {img:"/img/modelo-1.png",titulo:"MNQ · 17 abr 2023",dir:"Largo",tags:["Apertura 9:30","Barre el mínimo del premarket","FVG 15m","IFVG 1m"],nota:"Barre el mínimo del rango en la apertura, entra en el FVG de 15m y la IFVG de 1m da la entrada. Rompe el máximo del rango."},
-  {img:"/img/modelo-2.png",titulo:"MNQ · sesión NY",dir:"Corto",tags:["FVG diario","LQ sweep","LRL barrida","IFVG 1m","DOL FVG 1H"],nota:"Dentro del FVG diario barre la liquidez de arriba. IFVG en 1m y objetivo en el FVG de 1H."},
-  {img:"/img/modelo-3.png",titulo:"NAS100 · 11 dic 2026",dir:"Corto",tags:["FVG 15m","Barre el máximo","IFVG 5m y 1m","DOL $$$ / FVG 1H"],nota:"Mi trade. Barre el máximo dentro del FVG de 15m, IFVG de 5m y 1m para entrar y objetivo en los mínimos ($$$) y el FVG de 1H."}];
-const modeloEj = () => S.cfg.modeloEj || MODELO_EJ;
+/* ---------- modelos de entrada: mapa visual de cada estrategia con ejemplos ---------- */
+// gráfico: velas en "modo largo" (C = cierres, ext = mecha extrema), y para corto se espeja. Etiquetas "largo|corto".
+const EJ_IMG={a:{img:"/img/modelo-1.png",titulo:"MNQ · 17 abr 2023",dir:"Largo",tags:["Apertura 9:30","Barre el mínimo del premarket","FVG 15m","IFVG 1m"],nota:"Barre el mínimo del rango en la apertura, entra en el FVG de 15m y la IFVG de 1m da la entrada. Rompe el máximo del rango."},
+  b:{img:"/img/modelo-2.png",titulo:"MNQ · sesión NY",dir:"Corto",tags:["FVG diario","LQ sweep","LRL barrida","IFVG 1m","DOL FVG 1H"],nota:"Dentro del FVG diario barre la liquidez de arriba. IFVG en 1m y objetivo en el FVG de 1H."},
+  c:{img:"/img/modelo-3.png",titulo:"NAS100 · 11 dic 2026",dir:"Corto",tags:["FVG 15m","Barre el máximo","IFVG 5m y 1m","DOL $$$ / FVG 1H"],nota:"Mi trade. Barre el máximo dentro del FVG de 15m, IFVG de 5m y 1m para entrar y objetivo en los mínimos ($$$) y el FVG de 1H."}};
+const MODELOS=[
+ {id:"aplus",nombre:"Mi entrada A+",hora:"Mi modelo",k:"Mi modelo",sub:"Barrida dentro de un FVG alto y gatillo con IFVG",
+  lead:"FVG alto <i>+</i> barrida de liquidez <i>+</i> IFVG en 1m/5m <i>→</i> DOL",
+  ramas:[["l","Contexto","El precio llega a un FVG de temporalidad alta",["FVG 15m","FVG 1H","FVG diario"]],["l","Momento","Solo en la sesión que opero",["Apertura 9:30","NY AM 9:30-11:00"]],["l","Stop","En la mecha de la barrida",["Alto/bajo protegido","Sin LRL ni EQH/EQL dentro"]],
+    ["r","Liquidez","Barre los stops del otro lado",["Máx/mín del rango","Premarket","LRL barrida"]],["r","Gatillo","IFVG: el FVG se cierra con cuerpo al otro lado",["IFVG 1m","IFVG 5m","Entro al cierre"]],["r","Objetivo","El DOL, a favor de la liquidez",["Liquidez contraria $$$","FVG 1H","Mínimo 1:1"]]],
+  no:["Sin barrida de liquidez","Sin FVG de TF alta","Sin IFVG","Objetivo por debajo de 1:1","Fuera de 9:30-11:00"],
+  pasos:[["FVG alto","Marco el FVG de 15m, 1H o diario donde llega el precio."],["Barrida","Espero que se lleve la liquidez: rango, premarket o LRL."],["IFVG","Entro cuando el FVG de 1m o 5m se invierte."],["Stop","En la mecha de la barrida."],["DOL","Salgo en la liquidez contraria o en el FVG de 1H."]],
+  ej:["a","b","c"],
+  g:{C:[50,55,47,52,58,49,45,53,57,48,44,51,46,43,38,31,28,30,37,47,55,63,71,79],ext:{16:23},ent:[19,40],els:[
+    ["band",40,60,0,13,"m-rango","Rango (premarket)","top"],["band",30,37,null,null,"m-fvg","FVG 15m · 1H · D"],["band",42,46,14,null,"m-ifvg","IFVG 1m / 5m"],["band",22,39,15,17,"m-sweep","Barrida","bajo"],
+    ["line",82,null,null,"m-dol","DOL · liquidez $$$ / FVG 1H"],["line",22,15,null,"m-stop","Stop en la mecha"]]}},
+ {id:"judas",nombre:"Judas Swing",hora:"9:30-9:45",k:"Modelo 1",sub:"AMD en la apertura: acumula, manipula y distribuye",
+  lead:"Acumulación <i>+</i> manipulación a las 9:30 <i>+</i> IFVG rápida <i>→</i> distribución",
+  ramas:[["l","Hora","Justo en la apertura, nunca antes",["9:30-9:45","Open de 15m"]],["l","Acumulación","Rango claro en el premarket",["Premarket","Rango estrecho"]],["l","Stop","En la mecha de la manipulación",["Alto/bajo protegido"]],
+    ["r","Manipulación","Siempre hacia un key level",["FVG 15m / 1H / 4H","Barre el rango"]],["r","Gatillo","IFVG de TF baja: el precio va muy rápido",["IFVG 15s","30s","1m","No espera la TF más alta"]],["r","Objetivo","Distribución hacia el DOL",["DOL","FVG de TF alta","Mínimo 1:1"]]],
+  no:["Sin acumulación clara en premarket","Manipulación sin key level","Día dudoso: espero a 9:45 o 10:00","Entrar antes de las 9:30"],
+  pasos:[["Premarket","Marco el rango de acumulación y el key level."],["9:30","Espero la manipulación hacia el key level."],["IFVG","Entro con la IFVG de 15s, 30s o 1m."],["Stop","En la mecha de la manipulación."],["TP","El DOL o un FVG de TF alta."]],
+  ej:["a"],
+  g:{C:[50,54,48,53,57,49,52,55,48,51,54,50,44,36,31,33,41,48,56,63,70,77,82],ext:{14:26},ent:[17,38],els:[
+    ["band",45,59,0,11,"m-rango","Acumulación (premarket)","top"],["vline",12,"9:30"],["vline",18,"9:45"],["band",28,36,null,null,"m-fvg","Key level · FVG 15m / 1H"],["band",40,44,13,null,"m-ifvg","IFVG 15s - 1m"],
+    ["band",24,44,12,15,"m-sweep","Manipulación","bajo"],["line",85,null,null,"m-dol","Distribución → DOL"],["line",24,12,null,"m-stop","Stop en la mecha"]]}},
+ {id:"cont",nombre:"Continuación",hora:"9:30-10:15",k:"Modelo 2",sub:"Te sumas a la tendencia en el retroceso",
+  lead:"Tendencia confirmada <i>+</i> retroceso a FVG en equilibrium <i>+</i> IFVG <i>→</i> DOL",
+  ramas:[["l","Contexto","Tendencia y DOL ya confirmados",["No pillar la reversión","A favor de HTF"]],["l","Hora","En un open de 15m",["9:30","9:45","10:00","10:15"]],["l","Stop","En la mecha del retroceso",["Sin FVG dentro del stop"]],
+    ["r","Retroceso","A un FVG en equilibrium",["FVG 5m / 15m","Discount en largos","Premium en cortos"]],["r","Gatillo","IFVG de la TF más alta de la manipulation leg",["Espero la más alta","30s - 5m"]],["r","Objetivo","Seguir la tendencia",["Máximo/mínimo previo","DOL","1:1 a 1:1,5"]]],
+  no:["Retroceso lejos del equilibrium","Subida o caída sin retrocesos","Justo antes de un open (9:42, 9:57, 10:14)","Tarde: 10:30-11:00"],
+  pasos:[["Tendencia","Confirmo la tendencia y el DOL en 5m."],["Equilibrium","Mido el 50% del tramo y busco el FVG en la zona buena."],["Retroceso","Espero que llegue al FVG en un open de 15m."],["IFVG","Entro con la IFVG de la TF más alta."],["TP","Máximo/mínimo previo o DOL. BE en la condición."]],
+  ej:[],
+  g:{C:[22,26,24,31,38,46,52,58,64,70,68,62,56,49,42,40,47,55,62,70,78,86],ext:{15:36},ent:[17,48],els:[
+    ["band",20,46,null,null,"m-disc","Discount|Premium","izq"],["band",46,72,null,null,"m-prem","Premium|Discount","izq"],["line",46,null,null,"m-eq",""],
+    ["band",38,44,4,null,"m-fvg","FVG 5m / 15m"],["band",50,54,12,null,"m-ifvg","IFVG TF más alta"],["line",72,9,null,"m-liq","Máximo previo|Mínimo previo"],
+    ["line",88,null,null,"m-dol","DOL"],["line",35,13,null,"m-stop","Stop"]]}},
+ {id:"mech",nombre:"Mech Model",hora:"Cualquier open",k:"Modelo 3",sub:"De la liquidez externa a un FVG sin tocar",
+  lead:"Key level tocado <i>+</i> IFVG <i>→</i> FVG sin tocar",
+  ramas:[["l","Key level","Primero toca un key level",["FVG 1H / 4H","Alto/bajo de 1H"]],["l","Hora","PO3 de un open de 15m",["9:45","10:00","10:15"]],["l","Stop","En la mecha de la manipulación",["RR ~1:1","1:1,7 vale"]],
+    ["r","Gatillo","IFVG de la manipulation leg",["IFVG 30s - 5m"]],["r","Objetivo","Un FVG sin tocar cercano",["TP = ese FVG","Si sale un FVG 15m más cerca, TP ahí"]],["r","A favor","Lo que lo hace más probable",["LRL a favor","En equilibrium"]]],
+  no:["Sin tocar un key level","Primer IFVG tras un movimiento sin retrocesos","Justo antes de un open (9:43, 9:58, 10:13)","El ES ya tocó el objetivo y el NQ no"],
+  pasos:[["Key level","Espero que el precio toque un key level."],["Objetivo","Marco el FVG sin tocar más cercano."],["IFVG","Entro con la IFVG de la manipulation leg."],["Stop","En la mecha de la manipulación."],["TP","En ese FVG. BE si toca un FVG intermedio."]],
+  ej:[],
+  g:{C:[70,66,68,61,57,59,52,48,50,44,40,42,36,31,28,30,36,45,52,58,63],ext:{14:23},ent:[17,37],els:[
+    ["band",60,66,3,null,"m-tp","TP: FVG sin tocar"],["band",20,29,null,null,"m-fvg","Key level · FVG 1H / 4H"],["band",39,43,13,null,"m-ifvg","IFVG"],
+    ["band",21,34,13,15,"m-sweep","Toca el key level","bajo"],["line",22,14,null,"m-stop","Stop"]]}},
+ {id:"rev10",nombre:"Reversión de las 10",hora:"10:00",k:"Modelo 4",sub:"9:30 y 9:45 fallan y a las 10 gira",
+  lead:"9:30 y 9:45 fallan <i>+</i> manipulación a las 10 en key level <i>+</i> IFVG <i>→</i> liquidez contraria",
+  ramas:[["l","Antes","9:30 y 9:45 fallan y dejan liquidez",["Altos/bajos escalonados","LRL"]],["l","Hora","PO3 del open de las 10",["10:00","El que mejor funciona"]],["l","Stop","Detrás del alto/bajo protegido",["Alta resistencia","Mecha de la manipulación"]],
+    ["r","Manipulación","Hacia un key level",["FVG 1H / 4H","Data high/low","Equal highs/lows"]],["r","Gatillo","IFVG (30s vale)",["IFVG 30s - 5m","SMT NQ/ES suma"]],["r","Objetivo","La liquidez de baja resistencia",["LRL sin barrer","FVG 15m sin tocar","BSL / SSL"]]],
+  no:["Sin key level tocado","Velones sin retroceso con liquidez a favor: es continuación","Entrar a las 9:44 o 9:59","Key level dentro del stop"],
+  pasos:[["9:30-9:45","Veo que fallan y dejan liquidez escalonada."],["10:00","Espero la manipulación hacia un key level."],["IFVG","Entro con la IFVG (30s vale)."],["Stop","Detrás del alto/bajo protegido."],["TP","La liquidez de baja resistencia (LRL)."]],
+  ej:["b"],
+  g:{C:[78,72,75,68,64,67,60,56,59,52,48,51,44,38,33,37,45,52,60,68,76,83],ext:{14:28},ent:[16,38],lrl:[2,5,8,11],els:[
+    ["vline",0,"9:30"],["vline",6,"9:45"],["vline",13,"10:00"],["band",26,34,null,null,"m-fvg","Key level · FVG 1H / 4H"],["band",40,44,12,null,"m-ifvg","IFVG"],
+    ["band",27,40,12,15,"m-sweep","Manipulación","bajo"],["line",86,null,null,"m-dol","Liquidez contraria (LRL)"],["line",27,13,null,"m-stop","Stop"]]}},
+ {id:"eq",nombre:"Equilibrium",hora:"Concepto",k:"Concepto",sub:"El 50% del rango con Fibonacci",
+  lead:"Swing alto y bajo <i>→</i> 50% <i>→</i> compro en discount, vendo en premium",
+  ramas:[["l","Cómo se mide","Fibonacci del swing alto al bajo del rango",["Rango de 5m normalmente","50% = equilibrium"]],["l","Discount","La mitad de abajo",["Solo compras"]],["l","Premium","La mitad de arriba",["Solo ventas"]],
+    ["r","FVG","El que coincide con la zona",["En discount para largos","En premium para cortos"]],["r","Fuera de zona","Los FVG del otro lado",["Se descartan"]],["r","Si no llega","Si no llega al 50% y se va",["No opero","Me lo pierdo"]]],
+  no:["Comprar en premium","Vender en discount","Perseguir el precio si no llega al 50%"],
+  pasos:[["Rango","Marco el swing alto y el swing bajo."],["50%","Trazo el Fibonacci y miro el equilibrium."],["Zona","Largos en discount, cortos en premium."],["FVG","Busco el FVG que cae dentro de la zona."],["IFVG","Confirmo con la IFVG y entro."]],
+  ej:[],
+  g:{C:[22,30,38,47,55,63,72,79,74,68,61,54,47,40,36,42,49,56,64,72,80],ext:{14:33,0:19},ent:[16,38],els:[
+    ["band",19,50,null,null,"m-disc","Discount · compro|Premium · vendo","izq"],["band",50,81,null,null,"m-prem","Premium · vendo|Discount · compro","izq"],
+    ["line",81,null,null,"m-eq","Swing alto|Swing bajo"],["line",50,null,null,"m-eq","Equilibrium 50%"],["line",19,null,null,"m-eq","Swing bajo|Swing alto"],
+    ["band",34,40,1,null,"m-fvg","FVG en la zona ✓"],["band",60,66,4,null,"m-out","FVG fuera de zona ✗"],["band",40,44,13,null,"m-ifvg","IFVG"]]}}];
+const modeloAct = () => MODELOS.find(m=>m.id==V.mod) || MODELOS[0];
+const ejemplosDe = m => S.cfg.modelosEj?.[m.id] || (m.id=="aplus"&&S.cfg.modeloEj) || m.ej.map(k=>EJ_IMG[k]);
 
-// gráfico de ejemplo dibujado con velas: largo, o el mismo espejado para corto
-function modeloSVG(dir){
-  const largo=dir=="Largo", C=[50,55,47,52,58,49,45,53,57,48,44,51,46,43,38,31,28,30,37,47,55,63,71,79];
-  const W=760,H=300,x=i=>40+i*26, y=v=>14+(largo?90-v:v-10)*(H-28)/80;
-  const banda=(a,b,x0,x1,cl,txt,tx)=>`<rect x="${x0}" y="${Math.min(y(a),y(b))}" width="${x1-x0}" height="${Math.abs(y(a)-y(b))}" class="${cl}"/>${txt?`<text x="${tx??x1-6}" y="${(y(a)+y(b))/2+4}" text-anchor="end" class="ml">${txt}</text>`:""}`;
-  const velas=C.map((c,i)=>{ const o=i?C[i-1]:50, w=[2,1.5,2.5,1,3,1.5,2][i%7], hi=Math.max(o,c)+w, lo=i==16?23:Math.min(o,c)-w;
+function modeloSVG(m,dir){
+  const largo=dir=="Largo", {C,ext={},ent,els,lrl=[]}=m.g, W=760,H=300, x=i=>40+i*26, y=v=>14+(largo?90-v:v-10)*(H-28)/80;
+  const L=t=>(t||"").split("|")[largo?0:1]??t, X0=i=>i==null?10:x(i)-10, X1=i=>i==null?W-10:x(i)+10;
+  const hi=[], lo=[];
+  const velas=C.map((c,i)=>{ const o=i?C[i-1]:c-2, w=[2,1.5,2.5,1,3,1.5,2][i%7]; hi[i]=Math.max(o,c)+w; lo[i]=ext[i]??Math.min(o,c)-w;
     const sube=largo?c>o:c<o, a=Math.min(y(o),y(c)), h=Math.max(2,Math.abs(y(o)-y(c)));
-    return `<line x1="${x(i)}" x2="${x(i)}" y1="${y(hi)}" y2="${y(lo)}" class="mw"/><rect x="${x(i)-6}" y="${a}" width="12" height="${h}" rx="1.5" class="${sube?"mu":"md"}" style="animation-delay:${i*35}ms"/>`; }).join("");
-  const ent=x(19), flecha=largo?`M${ent} ${y(40)} l-6 9 h12z`:`M${ent} ${y(40)} l-6 -9 h12z`;
-  return `<svg viewBox="0 0 ${W} ${H}" class="msvg" role="img" aria-label="Esquema de una entrada en ${dir.toLowerCase()}">
-    ${banda(40,60,x(0)-10,x(13)+10,"m-rango","")}<text x="${x(0)-6}" y="${largo?y(60)-7:y(60)+16}" class="ml">Rango (premarket)</text>
-    ${banda(30,37,10,W-10,"m-fvg","FVG 15m · 1H · D")}
-    ${banda(42,46,x(14),W-10,"m-ifvg","IFVG 1m / 5m")}
-    ${banda(22,39,x(15)-8,x(17)+8,"m-sweep","")}<text x="${x(16)}" y="${y(largo?17:17)+4}" text-anchor="middle" class="ml neg">Barrida</text>
-    <line x1="10" x2="${W-10}" y1="${y(82)}" y2="${y(82)}" class="m-dol"/><text x="${W-10}" y="${y(82)+(largo?-6:14)}" text-anchor="end" class="ml pos">DOL · liquidez $$$ / FVG 1H</text>
-    <line x1="${x(15)}" x2="${W-10}" y1="${y(22)}" y2="${y(22)}" class="m-stop"/><text x="${W-10}" y="${y(22)+(largo?14:-6)}" text-anchor="end" class="ml neg">Stop en la mecha</text>
-    ${velas}<path d="${flecha}" class="m-ent"/><text x="${ent+12}" y="${y(38)+4}" class="ml pos">Entrada al cierre de la IFVG</text></svg>`;
+    return `<line x1="${x(i)}" x2="${x(i)}" y1="${y(hi[i])}" y2="${y(lo[i])}" class="mw"/><rect x="${x(i)-6}" y="${a}" width="12" height="${h}" rx="1.5" class="${sube?"mu":"md"}" style="animation-delay:${i*35}ms"/>`; }).join("");
+  const fondo=[], frente=[];
+  els.forEach(([t,...a])=>{
+    if(t=="band"){ const [v1,v2,i0,i1,cl,txt,pos]=a, x0=X0(i0), x1=X1(i1), top=Math.min(y(v1),y(v2)), bot=Math.max(y(v1),y(v2));
+      fondo.push(`<rect x="${x0}" y="${top}" width="${x1-x0}" height="${bot-top}" class="${cl}"/>`);
+      if(!txt) return;
+      if(pos=="top") frente.push(`<text x="${x0+4}" y="${largo?top-7:bot+16}" class="ml">${L(txt)}</text>`);
+      else if(pos=="bajo") frente.push(`<text x="${(x0+x1)/2}" y="${largo?bot+16:top-7}" text-anchor="middle" class="ml neg">${L(txt)}</text>`);
+      else if(pos=="izq") frente.push(`<text x="${x0+6}" y="${largo?top+16:bot-8}" class="ml z">${L(txt)}</text>`);
+      else frente.push(`<text x="${x1-6}" y="${(top+bot)/2+4}" text-anchor="end" class="ml ${cl=="m-tp"?"pos":""}">${L(txt)}</text>`); }
+    if(t=="line"){ const [v,i0,i1,cl,txt]=a, x0=X0(i0), x1=X1(i1), arriba=largo==(v>50);
+      fondo.push(`<line x1="${x0}" x2="${x1}" y1="${y(v)}" y2="${y(v)}" class="${cl}"/>`);
+      if(txt) frente.push(`<text x="${x1}" y="${y(v)+(arriba?-6:14)}" text-anchor="end" class="ml ${cl=="m-dol"?"pos":cl=="m-stop"?"neg":""}">${L(txt)}</text>`); }
+    if(t=="vline"){ const [i,txt]=a; fondo.push(`<line x1="${x(i)-13}" x2="${x(i)-13}" y1="8" y2="${H-8}" class="m-v"/><text x="${x(i)-9}" y="${largo?H-10:20}" class="ml">${txt}</text>`); } });
+  lrl.forEach((i,k)=>frente.push(`<line x1="${x(i)-8}" x2="${x(i)+30}" y1="${y(hi[i])}" y2="${y(hi[i])}" class="m-lrl"/>${k?"":`<text x="${x(i)+34}" y="${y(hi[i])+4}" class="ml">LRL</text>`}`));
+  const [ei,ev]=ent, ex=x(ei), flecha=largo?`M${ex} ${y(ev)} l-6 9 h12z`:`M${ex} ${y(ev)} l-6 -9 h12z`;
+  return `<svg viewBox="0 0 ${W} ${H}" class="msvg" role="img" aria-label="Esquema de ${m.nombre} en ${dir.toLowerCase()}">${fondo.join("")}${velas}${frente.join("")}
+    <path d="${flecha}" class="m-ent"/><text x="${ex+12}" y="${y(ev)+(largo?2:6)}" class="ml pos">Entrada</text></svg>`;
 }
 
 function jModelo(){
-  const ramas=lado=>MODELO_RAMAS.filter(r=>r[0]==lado).map(([,n,t,d,ch],i)=>`<div class="mm-n" style="animation-delay:${(+n)*70}ms"><span class="mm-k">${n}</span><b>${t}</b><p>${d}</p><div class="mm-ch">${ch.map(c=>`<span>${esc(c)}</span>`).join("")}</div></div>`).join("");
-  const ej=modeloEj(), dir=V.mDir||"Largo";
+  const m=modeloAct(), dir=V.mDir||"Largo", ej=ejemplosDe(m);
+  const ramas=lado=>m.ramas.map((r,i)=>[...r,i+1]).filter(r=>r[0]==lado).map(([,t,d,ch,n])=>`<div class="mm-n" style="animation-delay:${n*70}ms"><span class="mm-k">${n}</span><b>${t}</b><p>${d}</p><div class="mm-ch">${ch.map(c=>`<span>${esc(c)}</span>`).join("")}</div></div>`).join("");
   return `<div class="modelo">
-    <p class="m-lead">FVG alto <i>+</i> barrida de liquidez <i>+</i> IFVG en 1m/5m <i>→</i> DOL</p>
+    <div class="m-modelos">${MODELOS.map(x=>`<button class="${x.id==m.id?"on":""} ${x.id=="eq"?"concepto":""}" onclick="V.mod='${x.id}';render()"><b>${x.nombre}</b><small>${x.hora}</small></button>`).join("")}</div>
+    <p class="m-lead">${m.lead}</p>
     <div class="mm"><div class="mm-col l">${ramas("l")}</div>
-      <div class="mm-c"><small>Mi modelo</small><b>Entrada A+</b><span>Barrida dentro de un FVG alto y gatillo con IFVG</span></div>
+      <div class="mm-c"><small>${m.k}</small><b>${m.id=="aplus"?"Entrada A+":m.nombre}</b><span>${m.sub}</span></div>
       <div class="mm-col r">${ramas("r")}</div></div>
-    <div class="m-no"><b>No entro si…</b>${MODELO_NO.map(t=>`<span>${t}</span>`).join("")}</div>
+    <div class="m-no"><b>${m.id=="eq"?"Error si…":"No entro si…"}</b>${m.no.map(t=>`<span>${t}</span>`).join("")}</div>
     <div class="card m-graf"><div class="row"><h2 style="margin:0">Cómo se ve</h2><div style="flex:1"></div>
       <div class="m-seg">${["Largo","Corto"].map(d=>`<button class="${dir==d?"on":""}" onclick="V.mDir='${d}';render()">${ico(d=="Corto"?"down":"up")} ${d}</button>`).join("")}</div></div>
-      <div class="m-scroll">${modeloSVG(dir)}</div></div>
+      <div class="m-scroll">${modeloSVG(m,dir)}</div></div>
     <h2>Paso a paso</h2>
-    <div class="m-pasos">${MODELO_PASOS.map(([t,d],i)=>`<div class="m-paso" style="animation-delay:${i*60}ms"><span>${i+1}</span><b>${t}</b><p>${d}</p></div>`).join("")}</div>
-    <div class="row" style="margin:36px 0 12px"><h2 style="margin:0">Ejemplos</h2><span class="mut small">${ej.length} entrada${ej.length==1?"":"s"} ganadora${ej.length==1?"":"s"}</span><div style="flex:1"></div><button class="btn" onclick="formEjemplo()">+ Añadir ejemplo</button></div>
+    <div class="m-pasos">${m.pasos.map(([t,d],i)=>`<div class="m-paso" style="animation-delay:${i*60}ms"><span>${i+1}</span><b>${t}</b><p>${d}</p></div>`).join("")}</div>
+    <div class="row" style="margin:36px 0 12px"><h2 style="margin:0">Ejemplos</h2><span class="mut small">${ej.length?`${ej.length} entrada${ej.length==1?"":"s"}`:""}</span><div style="flex:1"></div><button class="btn" onclick="formEjemplo()">+ Añadir ejemplo</button></div>
     <div class="m-ej">${ej.map((e,i)=>`<div class="m-card"><button class="m-img" title="Ver en grande" onclick="verFoto('${esc(e.img)}')"><img src="${esc(e.img)}" alt="${esc(e.titulo)}" loading="lazy"></button>
       <div class="m-body"><div class="row" style="flex-wrap:nowrap"><b>${esc(e.titulo)}</b><div style="flex:1"></div><span class="m-dir ${e.dir=="Corto"?"neg":"pos"}">${ico(e.dir=="Corto"?"down":"up")} ${esc(e.dir)}</span></div>
         <div class="m-tags">${(e.tags||[]).map(t=>`<span>${esc(t)}</span>`).join("")}</div>${e.nota?`<p>${esc(e.nota)}</p>`:""}
-        <button class="m-del" title="Quitar ejemplo" onclick="quitarEjemplo(${i})">Quitar</button></div></div>`).join("")||`<p class="mut small">Añade capturas de tus mejores entradas.</p>`}</div></div>`;
+        <button class="m-del" title="Quitar ejemplo" onclick="quitarEjemplo(${i})">Quitar</button></div></div>`).join("")||`<div class="m-vacio">Aún no hay ejemplos de ${esc(m.nombre)}. Añade la captura de tu próxima entrada con este modelo.</div>`}</div></div>`;
 }
 function formEjemplo(){
   $("#modal").innerHTML=`<div class="modal" onclick="if(event.target==this)cerrar()"><div class="card"><form onsubmit="event.preventDefault();guardarEjemplo(this)">
-    <h2 style="margin-top:0">Nuevo ejemplo</h2>
+    <h2 style="margin-top:0">Nuevo ejemplo · ${esc(modeloAct().nombre)}</h2>
     <label class="f">Captura<input type="file" name="img" accept="image/*" required></label>
     <label class="f">Título<input type="text" name="titulo" placeholder="Ej: NQ · 15 dic" required></label>
     <label class="f">Dirección<select name="dir"><option>Largo</option><option>Corto</option></select></label>
@@ -958,9 +1029,10 @@ function formEjemplo(){
     <label class="f">Qué pasó<textarea name="nota" placeholder="Una o dos frases"></textarea></label>
     <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn" onclick="cerrar()">Cancelar</button><button class="btn pri">Guardar</button></div></form></div></div>`;
 }
-async function guardarEjemplo(f){ const img=await subirImg(f.img.files[0]);
-  S.cfg.modeloEj=[{img,titulo:f.titulo.value.trim(),dir:f.dir.value,tags:f.tags.value.split(",").map(t=>t.trim()).filter(Boolean),nota:f.nota.value.trim()},...modeloEj()]; saveCfg(); cerrar(); render(); }
-function quitarEjemplo(i){ if(!confirm("¿Quitar este ejemplo?")) return; const l=[...modeloEj()]; l.splice(i,1); S.cfg.modeloEj=l; saveCfg(); render(); }
+function ponerEjemplos(l){ const m=modeloAct(); S.cfg.modelosEj={...(S.cfg.modelosEj||{}),[m.id]:l}; saveCfg(); render(); }
+async function guardarEjemplo(f){ const img=await subirImg(f.img.files[0]); cerrar();
+  ponerEjemplos([{img,titulo:f.titulo.value.trim(),dir:f.dir.value,tags:f.tags.value.split(",").map(t=>t.trim()).filter(Boolean),nota:f.nota.value.trim()},...ejemplosDe(modeloAct())]); }
+function quitarEjemplo(i){ if(!confirm("¿Quitar este ejemplo?")) return; const l=[...ejemplosDe(modeloAct())]; l.splice(i,1); ponerEjemplos(l); }
 /* ---------- calculadora de consistencia (prop firms) ---------- */
 const $f = n => isFinite(n) ? n.toLocaleString("es-ES",{maximumFractionDigits:2})+" $" : "–";
 function jCalc(){
