@@ -66,6 +66,13 @@ Tu espacio para el trading, los hábitos y tu día a día. Todo se guarda en tu 
 - Toca un día para ver **solo lo de ese día**: sus trades (toca uno para abrirlo), errores, descripción, el plan del día y si no operaste.
 - Si el trade tiene captura, sale en pequeño: tócala y se abre en grande. Toca fuera, la × o Esc para cerrarla. En el formulario del trade también puedes tocar la captura para verla en grande.
 
+### Modelo
+- Tu modelo de entrada en un vistazo: **FVG alto + barrida de liquidez + IFVG en 1m/5m → DOL**.
+- **Mapa mental** con las 6 piezas (contexto, momento, stop, liquidez, gatillo y objetivo) y la franja **No entro si…**.
+- **Cómo se ve**: un gráfico de ejemplo con velas, en **Largo** o **Corto**, con el rango, la barrida, el FVG, la IFVG, la entrada, el stop y el DOL.
+- **Paso a paso** en 5 pasos.
+- **Ejemplos**: capturas de entradas ganadoras con sus confluencias. Toca la foto para verla en grande. **+ Añadir ejemplo** para subir otra (captura, título, dirección, confluencias y qué pasó). **Quitar** la borra de la lista.
+
 ### Estadísticas
 - Acierto, R total, medias, disciplina, **curva de equity** y desglose por nota, modelo, sesión, día, par, confluencia y **open de 15 min** (9:30, 9:45, 10:00, 10:15 NY), para ver en cuál rindes mejor.
 
