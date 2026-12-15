@@ -903,7 +903,8 @@ function verFoto(src){ const v=document.createElement("div"); v.className="visor
   v.onclick=fuera; addEventListener("keydown",esc_,true); document.body.appendChild(v); }
 /* ---------- modelos de entrada: mapa visual de cada estrategia con ejemplos ---------- */
 // gráfico: velas en "modo largo" (C = cierres, ext = mecha extrema), y para corto se espeja. Etiquetas "largo|corto".
-const EJ_IMG={d:{img:"/img/modelo-4.png",titulo:"NAS100 · 14 dic 2026 · BE",dir:"Largo",tags:["Break-even","Barre el mínimo del rango","IFVG 1m","Objetivo FVG 5m / 15m"],nota:"Mi trade, se me fue a BE. Barre el mínimo del rango, la IFVG de 1m da la entrada y el objetivo son los FVG de 5m y 15m."},
+const EJ_IMG={e:{img:"/img/modelo-5.png",titulo:"NAS100 · 15 dic 2026",dir:"Largo",tags:["Acumulación","Manipula abajo a las 8:00","Barre el mínimo del rango","IFVG 1m"],nota:"Mi trade. Acumula en rango, a las 8:00 NY manipula por debajo del mínimo y la IFVG de 1m da la entrada. Mismo AMD del Judas, pero en el open de las 8:00."},
+  d:{img:"/img/modelo-4.png",titulo:"NAS100 · 14 dic 2026 · BE",dir:"Largo",tags:["Break-even","Barre el mínimo del rango","IFVG 1m","Objetivo FVG 5m / 15m"],nota:"Mi trade, se me fue a BE. Barre el mínimo del rango, la IFVG de 1m da la entrada y el objetivo son los FVG de 5m y 15m."},
   a:{img:"/img/modelo-1.png",titulo:"MNQ · 17 abr 2023",dir:"Largo",tags:["Apertura 9:30","Barre el mínimo del premarket","FVG 15m","IFVG 1m"],nota:"Barre el mínimo del rango en la apertura, entra en el FVG de 15m y la IFVG de 1m da la entrada. Rompe el máximo del rango."},
   b:{img:"/img/modelo-2.png",titulo:"MNQ · sesión NY",dir:"Corto",tags:["FVG diario","LQ sweep","LRL barrida","IFVG 1m","DOL FVG 1H"],nota:"Dentro del FVG diario barre la liquidez de arriba. IFVG en 1m y objetivo en el FVG de 1H."},
   c:{img:"/img/modelo-3.png",titulo:"NAS100 · 11 dic 2026",dir:"Corto",tags:["FVG 15m","Barre el máximo","IFVG 5m y 1m","DOL $$$ / FVG 1H"],nota:"Mi trade. Barre el máximo dentro del FVG de 15m, IFVG de 5m y 1m para entrar y objetivo en los mínimos ($$$) y el FVG de 1H."}};
@@ -924,7 +925,7 @@ const MODELOS=[
     ["r","Manipulación","Siempre hacia un key level",["FVG 15m / 1H / 4H","Barre el rango"]],["r","Gatillo","IFVG de TF baja: el precio va muy rápido",["IFVG 15s","30s","1m","No espera la TF más alta"]],["r","Objetivo","Distribución hacia el DOL",["DOL","FVG de TF alta","Mínimo 1:1"]]],
   no:["Sin acumulación clara en premarket","Manipulación sin key level","Día dudoso: espero a 9:45 o 10:00","Entrar antes de las 9:30"],
   pasos:[["Premarket","Marco el rango de acumulación y el key level."],["9:30","Espero la manipulación hacia el key level."],["IFVG","Entro con la IFVG de 15s, 30s o 1m."],["Stop","En la mecha de la manipulación."],["TP","El DOL o un FVG de TF alta."]],
-  ej:["a"],
+  ej:["e","a"],
   g:{C:[50,54,48,53,57,49,52,55,48,51,54,50,44,36,31,33,41,48,56,63,70,77,82],ext:{14:26},ent:[17,38],els:[
     ["band",45,59,0,11,"m-rango","Acumulación (premarket)","top"],["vline",12,"9:30"],["vline",18,"9:45"],["band",28,36,null,null,"m-fvg","Key level · FVG 15m / 1H"],["band",40,44,13,null,"m-ifvg","IFVG 15s - 1m"],
     ["band",24,44,12,15,"m-sweep","Manipulación","bajo"],["line",85,null,null,"m-dol","Distribución → DOL"],["line",24,12,null,"m-stop","Stop en la mecha"]]}},
