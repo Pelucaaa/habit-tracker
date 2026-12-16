@@ -903,7 +903,8 @@ function verFoto(src){ const v=document.createElement("div"); v.className="visor
   v.onclick=fuera; addEventListener("keydown",esc_,true); document.body.appendChild(v); }
 /* ---------- modelos de entrada: mapa visual de cada estrategia con ejemplos ---------- */
 // gráfico: velas en "modo largo" (C = cierres, ext = mecha extrema), y para corto se espeja. Etiquetas "largo|corto".
-const EJ_IMG={f:{img:"/img/modelo-6.png",titulo:"MNQ · 28 abr 2023 · 9:30",dir:"Corto",tags:["Key level 1H en SP","Barrida de mecha","IFVG 30s","LRL a favor"],nota:"Judas de las 9:30: barre el máximo en el key level de 1H del SP, la IFVG de 30s da la entrada y hay LRL a favor."},
+const EJ_IMG={g:{img:"/img/modelo-7.png",titulo:"NAS100 · 16 dic 2026 · +1R",dir:"Largo",tags:["Acumulación","Judas 8:30","Barre SSL","FVG 15m","IFVG 1m","LRL / FVG 4h"],nota:"Mi trade, +1R. Acumula, a las 8:30 manipula abajo, barre el SSL dentro del FVG de 15m y la IFVG de 1m da la entrada a las 8:35. Objetivo: la LRL y la liquidez del FVG de 4h."},
+  f:{img:"/img/modelo-6.png",titulo:"MNQ · 28 abr 2023 · 9:30",dir:"Corto",tags:["Key level 1H en SP","Barrida de mecha","IFVG 30s","LRL a favor"],nota:"Judas de las 9:30: barre el máximo en el key level de 1H del SP, la IFVG de 30s da la entrada y hay LRL a favor."},
   e:{img:"/img/modelo-5.png",titulo:"NAS100 · 15 dic 2026",dir:"Largo",tags:["Acumulación","Manipula abajo a las 8:00","Barre el mínimo del rango","IFVG 1m"],nota:"Mi trade. Acumula en rango, a las 8:00 NY manipula por debajo del mínimo y la IFVG de 1m da la entrada. Mismo AMD del Judas, pero en el open de las 8:00."},
   d:{img:"/img/modelo-4.png",titulo:"NAS100 · 14 dic 2026 · BE",dir:"Largo",tags:["Break-even","Barre el mínimo del rango","IFVG 1m","Objetivo FVG 5m / 15m"],nota:"Mi trade, se me fue a BE. Barre el mínimo del rango, la IFVG de 1m da la entrada y el objetivo son los FVG de 5m y 15m."},
   a:{img:"/img/modelo-1.png",titulo:"MNQ · 17 abr 2023",dir:"Largo",tags:["Apertura 9:30","Barre el mínimo del premarket","FVG 15m","IFVG 1m"],nota:"Barre el mínimo del rango en la apertura, entra en el FVG de 15m y la IFVG de 1m da la entrada. Rompe el máximo del rango."},
@@ -916,7 +917,7 @@ const MODELOS=[
     ["r","Liquidez","Barre los stops del otro lado",["Máx/mín del rango","Premarket","LRL barrida"]],["r","Gatillo","IFVG: el FVG se cierra con cuerpo al otro lado",["IFVG 1m","IFVG 5m","Entro al cierre"]],["r","Objetivo","El DOL, a favor de la liquidez",["Liquidez contraria $$$","FVG 1H","Mínimo 1:1"]]],
   no:["Sin barrida de liquidez","Sin FVG de TF alta","Sin IFVG","Objetivo por debajo de 1:1","Fuera de 9:30-11:00"],
   pasos:[["FVG alto","Marco el FVG de 15m, 1H o diario donde llega el precio."],["Barrida","Espero que se lleve la liquidez: rango, premarket o LRL."],["IFVG","Entro cuando el FVG de 1m o 5m se invierte."],["Stop","En la mecha de la barrida."],["DOL","Salgo en la liquidez contraria o en el FVG de 1H."]],
-  ej:["d","a","b","c"],
+  ej:["g","d","a","b","c"],
   g:{C:[50,55,47,52,58,49,45,53,57,48,44,51,46,43,38,31,28,30,37,47,55,63,71,79],ext:{16:23},ent:[19,40],els:[
     ["band",40,60,0,13,"m-rango","Rango (premarket)","top"],["band",30,37,null,null,"m-fvg","FVG 15m · 1H · D"],["band",42,46,14,null,"m-ifvg","IFVG 1m / 5m"],["band",22,39,15,17,"m-sweep","Barrida","bajo"],
     ["line",82,null,null,"m-dol","DOL · liquidez $$$ / FVG 1H"],["line",22,15,null,"m-stop","Stop en la mecha"]]}},
@@ -926,7 +927,7 @@ const MODELOS=[
     ["r","Manipulación","Siempre hacia un key level",["FVG 15m / 1H / 4H","Barre el rango"]],["r","Gatillo","IFVG de TF baja: el precio va muy rápido",["IFVG 15s","30s","1m","No espera la TF más alta"]],["r","Objetivo","Distribución hacia el DOL",["DOL","FVG de TF alta","Mínimo 1:1"]]],
   no:["Sin acumulación clara en premarket","Manipulación sin key level","Día dudoso: espero a 9:45 o 10:00","Entrar antes de las 9:30"],
   pasos:[["Premarket","Marco el rango de acumulación y el key level."],["9:30","Espero la manipulación hacia el key level."],["IFVG","Entro con la IFVG de 15s, 30s o 1m."],["Stop","En la mecha de la manipulación."],["TP","El DOL o un FVG de TF alta."]],
-  ej:["f","e","a"],
+  ej:["g","f","e","a"],
   g:{C:[50,54,48,53,57,49,52,55,48,51,54,50,44,36,31,33,41,48,56,63,70,77,82],ext:{14:26},ent:[17,38],els:[
     ["band",45,59,0,11,"m-rango","Acumulación (premarket)","top"],["vline",12,"9:30"],["vline",18,"9:45"],["band",28,36,null,null,"m-fvg","Key level · FVG 15m / 1H"],["band",40,44,13,null,"m-ifvg","IFVG 15s - 1m"],
     ["band",24,44,12,15,"m-sweep","Manipulación","bajo"],["line",85,null,null,"m-dol","Distribución → DOL"],["line",24,12,null,"m-stop","Stop en la mecha"]]}},
@@ -1792,6 +1793,9 @@ function cargarS(t){
     const hecho=new Set((viejo?.pasos||[]).filter(x=>x.hecho).map(x=>x.t.replace(/\.$/,"").toLowerCase()));
     if(viejo) await api("/api/objetivos/"+viejo.id,"DELETE"), S.objetivos=S.objetivos.filter(o=>o.id!=viejo.id);
     await upsert("objetivos",{titulo:"Primer cliente",fecha:viejo?.fecha||"",pasos:["Elegir nicho", "Hacer la web de demo", "Hacer el vídeo general", "Hacer el guion de venta y la guía legal", "Hacer la lista de clientes en Excel", "Leer el guion y la guía legal", "Elegir los 10 primeros negocios", "Practicar el guion juntos", "Contactar negocios y enseñar el vídeo", "Agendar 1 llamada", "Preparar la demo con sus datos", "Hacer la llamada y enviar el presupuesto", "Cerrar la venta y cobrar", "Entregar la web y pedir una reseña"].map(t=>({t,hecho:hecho.has(t.toLowerCase())}))}); saveCfg(); }
+  // trade pedido (16 dic): se apunta una vez
+  if(!S.cfg.migTrade1612){ S.cfg.migTrade1612=true; if(!S.trades.some(t=>t.fecha.startsWith("2026-12-16"))){ const conf=["DOL marcado","Key level tocado","IFVG en la manipulation leg","SL limpio (sin EQH/EQL ni LRL)","Liquidez clara en el TP"];
+    S.trades.push(await guardar("trades",{fecha:"2026-12-16T14:35",r:1,par:"Nasdaq (NQ)",dir:"Largo",setup:"Judas Swing",sesion:"Nueva York AM",conf,post:["SL en la mecha de la manipulación","RR mínimo 1:1","Riesgo dentro del límite"],errores:[],desc:"Judas a las 8:30 NY: acumula, manipula abajo y barre el SSL dentro del FVG de 15m. Entrada con IFVG de 1m a las 8:35. Objetivo la LRL y la liquidez del FVG de 4h. +1R.",img:"/img/modelo-7.png",nota:notaConf(conf),creado:new Date().toISOString()})); } saveCfg(); }
   if(!S.cfg.migLaborable){ S.cfg.migLaborable=true; S.cfg.habitos.forEach(h=>{ if(h.tipo=="auto" || /plan|trading|operar|journal/i.test(h.nombre)) h.laborable=true; }); saveCfg(); }
   if(!S.cfg.autoInicial){ S.cfg.autoInicial=true; if(!S.cfg.habitos.some(h=>h.tipo=="auto")) S.cfg.habitos.push({id:"auto1",nombre:"Respeté mis reglas de trading",tipo:"auto",regla:"reglas"}); saveCfg(); }
   vaciarPapelera(true).catch(()=>{});
