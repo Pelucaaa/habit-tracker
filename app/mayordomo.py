@@ -1,15 +1,15 @@
-# Mayordomo: el bot de Telegram de la app.
+# Mayordomo: el bot de Telegram de la app. Viene apagado: se enciende en Configuración → Avisos.
 # Te escribe tus tareas y avisos, y le puedes escribir para apuntar cosas (tareas, hábitos, trades, gastos…).
 # El token y tu chat se guardan solo en telegram.json (en este PC, no se sube a GitHub).
 import json, os, threading, time, html, datetime, uuid, re, unicodedata, sqlite3
 from urllib.request import urlopen, Request
 
-DIR = os.path.dirname(os.path.abspath(__file__))
-DB = os.path.join(DIR, "datos.db")
-TG = os.path.join(DIR, "telegram.json")
+DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # carpeta principal
+DB = os.path.join(DIR, "datos", "datos.db")
+TG = os.path.join(DIR, "datos", "telegram.json")
 LOCK = threading.Lock()
 # días: 0 = lunes … 6 = domingo. tipo "noche" = lo que queda de hoy + mañana; "manana" = lo de hoy
-TG_DEF = {"activo": True, "envios": [{"dias": [0, 1, 2, 3, 4], "hora": "20:00", "tipo": "noche"},
+TG_DEF = {"activo": False, "envios": [{"dias": [0, 1, 2, 3, 4], "hora": "20:00", "tipo": "noche"},
                                      {"dias": [5, 6], "hora": "09:00", "tipo": "manana"},
                                      {"dias": [5, 6], "hora": "19:00", "tipo": "noche"}]}
 ALERTAS_DEF = {"aperturas": True, "riesgo": True, "objetivos": True, "semanal": True}
@@ -65,7 +65,9 @@ def leer_todo():
             if col == "dias": t["dias"][d.get("id")] = d
             elif col == "config": t["config"] = d
             else: t[col].append(d)
+    global _T; _T = t
     return t
+_T = None
 
 def guardar_doc(col, doc):
     """Guarda como si lo hubieras hecho en la app: el móvil y el PC lo ven al sincronizar."""
@@ -105,14 +107,44 @@ def habitos(t): return [x for x in t["config"].get("habitos", []) if x.get("tipo
 
 def hab_hecho(h, v):
     if h.get("tipo") == "num":
+        if h.get("max"):  # "no pasar de la meta"
+            return v is not None and v != "" and (num(v) or 0) <= (num(h.get("objetivo")) or 0)
         return v is not None and (num(v) or 0) >= (num(h.get("objetivo")) or 0)
+    if h.get("tipo") == "tiempo":  # minutos; objetivo en horas (opcional)
+        return (num(v) or 0) > 0 and (num(v) or 0) >= 60 * (num(h.get("objetivo")) or 0)
     return v is True
+
+def minutos(txt):
+    """Minutos a partir de lo que escribes: 2, 2.5, 2h, 1h30, 1:30, 90 min, media hora, 2 horas y media. None si no es un tiempo."""
+    s = sin_acentos(str(txt)).strip()
+    if s in ("media hora", "media"): return 30
+    m = re.fullmatch(r"(?:una\s+)?hora y media", s)
+    if m: return 90
+    m = re.fullmatch(r"(\d+)\s*(?:h|horas?)\s*y\s*media", s)
+    if m: return int(m.group(1)) * 60 + 30
+    m = re.fullmatch(r"(\d+)\s*(?:h|horas?|:)\s*(?:y\s*)?(\d{1,2})\s*(?:m|min|minutos?)?", s)
+    if m: return int(m.group(1)) * 60 + int(m.group(2))
+    m = re.fullmatch(r"(\d+)\s*(?:m|min|mins|minutos?)", s)
+    if m: return int(m.group(1))
+    m = re.fullmatch(r"(\d+(?:[.,]\d+)?)\s*(?:h|hs|horas?)?", s)
+    return round(60 * num(m.group(1).replace(",", "."))) if m else None
+
+def fmt_min(v):
+    v = int(num(v) or 0); h, m = divmod(v, 60)
+    return (f"{h} h" if h else "") + (" " if h and m else "") + (f"{m} min" if m or not h else "")
+
+def hab_valor(h, v):  # "7 h", "20 pág", "1 h 30 min"; vacío si no hay nada apuntado
+    if isinstance(v, bool) or not isinstance(v, (int, float)): return ""
+    if h.get("tipo") == "tiempo": return fmt_min(v) if v else ""
+    return f"{v:g} {h.get('unidad') or ''}".strip() if h.get("tipo") == "num" else ""
 
 def hab_dia(t, fecha):
     return (t["dias"].get(fecha) or {}).get("h", {})
 
-def descansa(h, fecha):  # hábitos "Solo L-V": el finde no cuentan
+def descansa(h, fecha):  # hábitos "Solo L-V": el finde no cuentan; temporales: fuera de sus fechas
     d = datetime.date.fromisoformat(fecha) if isinstance(fecha, str) else fecha
+    if (h.get("desde") and iso(d) < h["desde"]) or (h.get("hasta") and iso(d) > h["hasta"]): return True
+    if h.get("dias"): return d.weekday() not in h["dias"]  # días concretos (0 = lunes)
     return bool(h.get("laborable")) and d.weekday() >= 5
 
 def semanal(h): return h.get("tipo") == "si" and (num(h.get("semana")) or 0) > 0
@@ -130,7 +162,8 @@ def racha(t, h):
         return n
     d, n = hoy_dt().date(), 0
     if not hab_hecho(h, hab_dia(t, iso(d)).get(h["id"])): d -= datetime.timedelta(days=1)
-    while n < 400:
+    for _ in range(400):
+        if h.get("desde") and iso(d) < h["desde"]: break  # antes de empezar no hay racha (y sin esto no acababa nunca)
         if descansa(h, d): d -= datetime.timedelta(days=1); continue
         if not hab_hecho(h, hab_dia(t, iso(d)).get(h["id"])): break
         n += 1; d -= datetime.timedelta(days=1)
@@ -142,6 +175,21 @@ def cab(icono, titulo, sub=""):
 
 def sec(titulo, extra=""):
     return f"\n<b>{titulo}</b>" + (f"  ·  <i>{extra}</i>" if extra else "")
+
+def hacer_tarea(x):
+    """Igual que en la app: el día que tocaba queda como no hecha y se ve el día en que se hizo."""
+    x, h = dict(x, hecha=True), iso(hoy_dt().date()); x.pop("fallida", None)
+    if x.get("semana"): x["hechaEl"] = h
+    elif (x.get("fecha") or h) < h: x["saltos"] = sorted({*(x.get("saltos") or []), x["fecha"]}); x["fecha"] = h
+    return x
+
+def paso_hecho(t, texto):
+    """Igual que en la app: si la tarea es un paso de un objetivo, el paso también queda hecho."""
+    k = (texto or "").strip().lower()
+    for o in t["objetivos"]:
+        ps = o.get("pasos") or []
+        if any(not p.get("hecho") and p.get("t", "").strip().lower() == k for p in ps):
+            guardar_doc("objetivos", {**o, "pasos": [{**p, "hecho": True} if p.get("t", "").strip().lower() == k else p for p in ps]})
 
 def fila_tarea(x):
     ic = "✅" if x.get("hecha") else "✖️" if x.get("fallida") else "⬜"
@@ -160,7 +208,7 @@ def habitos_txt(t, fecha):
     filas = []
     for h in sorted(hs, key=lambda h: (not hab_hecho(h, vals.get(h["id"])), semanal(h))):
         v = vals.get(h["id"])
-        extra = f"  <i>{v:g} {e(h.get('unidad', ''))}</i>" if h.get("tipo") == "num" and isinstance(v, (int, float)) else ""
+        extra = f"  <i>{e(hab_valor(h, v))}</i>" if hab_valor(h, v) else ""
         if semanal(h): extra = f"  <i>{hechos_semana(t, h, fecha)}/{num(h['semana']):g} esta semana</i>"
         ic = "✅ " if hab_hecho(h, v) else "◻️ " if semanal(h) else "⬜ "
         filas.append(ic + e(h.get("nombre", "")) + extra)
@@ -169,6 +217,16 @@ def habitos_txt(t, fecha):
 # ---------- objetivos ----------
 def pct_obj(o):
     act = num(o.get("actual")) or 0
+    if o.get("limite"): return 100 if o.get("hecho") else 0
+    if o.get("diario") or o.get("racha"):
+        h = next((x for x in (_T or {}).get("config", {}).get("habitos", []) if x.get("id") == o.get("habito")), None)
+        if not h: return 0
+        if o.get("racha"):
+            return 100 if o.get("logrado") else min(100, round(100 * racha(_T, h) / (num(o["racha"]) or 1)))
+        a, b = datetime.date.fromisoformat(o["desde"]), datetime.date.fromisoformat(o["hasta"])
+        ds = [a + datetime.timedelta(days=i) for i in range((b - a).days + 1)]
+        ok = sum(1 for d in ds if d <= hoy_dt().date() and hab_hecho(h, hab_dia(_T, iso(d)).get(h["id"])))
+        return round(100 * ok / len(ds)) if ds else 0
     if o.get("escalones"):
         esc = [num(x) or 0 for x in o["escalones"]]
         sig = next((x for x in esc if act < x), None)
@@ -248,7 +306,7 @@ def resumen_semana(t, hoy):
     return "\n".join(out)
 
 def objetivos_txt(t):
-    os_ = [o for o in t["objetivos"] if pct_obj(o) < 100]
+    os_ = [o for o in t["objetivos"] if pct_obj(o) < 100 and not (o.get("diario") and o.get("hasta", "") < iso(hoy_dt().date()))]
     if not os_: return cab("🎯", "Objetivos") + "\n\n<i>No tienes objetivos abiertos.</i>"
     hoy = hoy_dt().date(); filas = []
     for o in sorted(os_, key=lambda o: o.get("fecha") or "9999"):
@@ -354,15 +412,15 @@ def avisos(t, c, st, ahora):
     # aperturas (lunes a viernes)
     if al.get("aperturas") and hoy.weekday() < 5 and not dia.get("noOpero"):
         plan = dia.get("plan") or {}
-        lon = hora_local(hoy, 8, 0, "LON"); ny = hora_local(hoy, 9, 30, "NY"); prep = hora_local(hoy, 9, 15, "NY")
-        if lon - datetime.timedelta(minutes=10) <= ahora < lon + datetime.timedelta(minutes=30):
-            enviar_una_vez(f"lon-{h}", f"🇬🇧 Londres abre a las <b>{lon:%H:%M}</b>.", st)
-        if prep <= ahora < ny + datetime.timedelta(minutes=30):
+        ny = hora_local(hoy, 9, 30, "NY"); prep = hora_local(hoy, 8, 30, "NY")
+        if prep <= ahora < prep + datetime.timedelta(minutes=30):
+            enviar_una_vez(f"ny830-{h}", f"🇺🇸 8:30 NY (<b>{prep:%H:%M}</b>): noticias y apertura de sesión. NY AM abre a las {ny:%H:%M}.", st)
+        if ny <= ahora < ny + datetime.timedelta(minutes=30):
             if plan.get("noticias") in ("FOMC", "Bank holiday"):
                 enviar_una_vez(f"ny-{h}", f"🇺🇸 Hoy hay <b>{e(plan['noticias'])}</b>: no se opera.", st)
             else:
                 falta = "" if plan else "\nAún no has hecho el plan del día."
-                enviar_una_vez(f"ny-{h}", f"🇺🇸 NY AM abre a las <b>{ny:%H:%M}</b>. Hora del análisis: bias, DOL y key levels.{falta}", st)
+                enviar_una_vez(f"ny-{h}", f"🇺🇸 Abre NY AM (<b>{ny:%H:%M}</b>). Bias, DOL y key levels.{falta}", st)
     # riesgo
     if al.get("riesgo"):
         ts, r, seguidas, R = estado_trading(t, h)
@@ -414,39 +472,99 @@ def tg_programados():
         time.sleep(30)
 
 # ---------- lo que le escribes al bot ----------
-COMANDOS = [("menu", "Todo lo que puedo hacer"), ("hoy", "Lo de hoy"), ("resumen", "Lo que te queda y lo de mañana"),
-            ("semana", "Resumen de la semana"), ("objetivos", "Cómo van tus objetivos"), ("racha", "Rachas de hábitos"),
-            ("tarea", "Apuntar tarea: /tarea mañana llamar"), ("hecho", "Marcar hábito: /hecho lectura"),
-            ("trade", "Apuntar trade: /trade nq +1.5"), ("gasto", "Apuntar gasto: /gasto 12 cena"),
-            ("ingreso", "Apuntar ingreso: /ingreso 300 cliente"), ("recordar", "Recordatorio: /recordar 18:00 llamar"),
-            ("nota", "Nota del día"), ("noopero", "Hoy no opero"), ("dia", "Ver todo un día: /dia 7 diciembre"), ("copia", "Hacer copia de seguridad")]
-BOTONES = {"inline_keyboard": [[{"text": "📋 Hoy", "callback_data": "hoy"}, {"text": "🌙 Resumen", "callback_data": "resumen"}],
-                               [{"text": "📊 Semana", "callback_data": "semana"}, {"text": "🎯 Objetivos", "callback_data": "objetivos"}],
-                               [{"text": "🔥 Rachas", "callback_data": "racha"}, {"text": "✅ Marcar hábito", "callback_data": "habitos"}],
-                               [{"text": "📅 Ver un día", "callback_data": "dia"}, {"text": "💾 Copia", "callback_data": "copia"}]]}
+COMANDOS = [("menu", "Menú con botones"), ("hoy", "Tu día: tareas, hábitos y trading"),
+            ("habito", "Marcar hábito · /habito lectura"), ("tarea", "Nueva tarea · /tarea mañana llamar"),
+            ("hecha", "Tachar una tarea (sin texto: botones)"), ("trade", "Apuntar trade · /trade nq +1.5"),
+            ("gasto", "Apuntar gasto · /gasto 12 cena"), ("ingreso", "Apuntar ingreso · /ingreso 300 cliente"),
+            ("recordar", "Recordatorio · /recordar 18:00 llamar"), ("resumen", "Resumen del día, semana, objetivos y rachas")]
+VOLVER = [{"text": "↩️ Menú", "callback_data": "menu"}]
+BOTONES = {"inline_keyboard": [[{"text": "📋 Mi día", "callback_data": "hoy"}, {"text": "✅ Hábitos", "callback_data": "habito"}],
+                               [{"text": "📝 Tareas", "callback_data": "menu tareas"}, {"text": "📈 Trading", "callback_data": "menu trading"}],
+                               [{"text": "💶 Dinero", "callback_data": "menu dinero"}, {"text": "📊 Resúmenes", "callback_data": "resumen"}],
+                               [{"text": "⚙️ Más", "callback_data": "menu mas"}]]}
+BOTONES_RES = {"inline_keyboard": [[{"text": "📊 Semana", "callback_data": "semana"}, {"text": "🎯 Objetivos", "callback_data": "objetivos"}],
+                                   [{"text": "🔥 Rachas", "callback_data": "racha"}, {"text": "📅 Ver un día", "callback_data": "dia"}]]}
+BOTONES_MAS = {"inline_keyboard": [[{"text": "📝 Nota del día", "callback_data": "nota"}, {"text": "⏰ Recordatorios", "callback_data": "recordar"}],
+                                   [{"text": "🧘 Hoy no opero", "callback_data": "noopero"}, {"text": "💾 Copia", "callback_data": "copia"}],
+                                   [{"text": "❓ Chuleta", "callback_data": "chuleta"}], VOLVER]}
 
-AYUDA = """🤵 <b>Menú</b>. Escríbeme normal, con o sin barra:
+AYUDA = """❓ <b>Chuleta</b>
+<i>Escríbeme normal, con o sin barra.</i>
 
-<b>Tareas</b>
-• <code>tarea comprar pan</code> (hoy) · <code>tarea mañana llamar</code> · <code>tarea 15 de diciembre cita</code> · <code>tarea el viernes …</code> · <code>tarea semana grabar vídeo</code>
-• <code>hecha comprar</code> marca una tarea como hecha
-<b>Hábitos</b>
-• <code>hecho lectura</code> · <code>hecho dormir 7.5</code> (cantidad)
-• <code>habitos</code> botones para marcarlos
-• <code>racha</code> tus rachas
-<b>Trading</b>
-• <code>trade nq +1.5</code> · <code>trade es -1 corto</code> (añade A/B/C si quieres)
-• <code>no opero noticias</code>
-<b>Dinero</b>
-• <code>gasto 12 cena</code> · <code>ingreso 300 cliente</code>
-<b>Otros</b>
-• <code>recuérdame 18:00 llamar al gestor</code> (o <code>en 30 min …</code>, <code>mañana 10:00 …</code>)
-• <code>nota hoy dormí mal</code> (nota del día)
-• <code>copia</code> hace una copia de seguridad (donde siempre)
-• <code>hoy</code> · <code>resumen</code> · <code>semana</code> · <code>objetivos</code>
-• <code>dia 7 de diciembre</code> · <code>ayer</code> · <code>qué pasó el lunes</code>: todo lo de ese día
+<b>📝 Tareas</b>
+<code>tarea comprar pan</code> · hoy
+<code>tarea mañana llamar</code> · <code>tarea viernes …</code> · <code>tarea 15 diciembre …</code>
+<code>tarea semana grabar vídeo</code> · para esta semana
+<code>hecha comprar</code> · la tacha (o <code>hecha</code> solo: botones)
 
-Lo que apuntes aparece en la app al momento (en el móvil, al sincronizar)."""
+<b>✅ Hábitos</b>
+<code>habito lectura</code> · <code>habito dormir 7.5</code> · <code>dormí 7 horas</code>
+<code>habito</code> solo: botones
+
+<b>📈 Trading</b>
+<code>trade nq +1.5</code> · <code>trade es -1 corto B</code>
+<code>no opero noticias</code>
+
+<b>💶 Dinero</b>
+<code>gasto 12 cena</code> · <code>ingreso 300 cliente</code>
+
+<b>⚙️ Otros</b>
+<code>recordar 18:00 llamar</code> · <code>recordar en 30 min …</code> · <code>recordar mañana 10:00 …</code>
+<code>nota dormí mal</code> · nota del día
+<code>dia 7 diciembre</code> · <code>ayer</code> · todo lo de un día
+<code>semana</code> · <code>objetivos</code> · <code>rachas</code> · <code>copia</code>"""
+
+def hechos_hoy(t, h):
+    hs = [x for x in habitos(t) if not descansa(x, h)]; vals = hab_dia(t, h)
+    return sum(1 for x in hs if hab_hecho(x, vals.get(x["id"]))), len(hs)
+
+def tareas_abiertas(t, h):
+    lun = iso(lunes(datetime.date.fromisoformat(h)))
+    return [x for x in t["tareas"] if not x.get("hecha") and not x.get("fallida")
+            and ((x.get("semana") == lun) or (not x.get("semana") and (x.get("fecha") or "") <= h))]
+
+def linea_trading(t, h):
+    if (t["dias"].get(h) or {}).get("noOpero"): return "🧘 Hoy no operas"
+    ts, rd, seguidas, R = estado_trading(t, h)
+    if rd <= -abs(num(R["limite"]) or 2): est = "🛑 límite alcanzado"
+    elif seguidas >= (num(R["perdidas"]) or 2): est = "⏸ toca pausa"
+    elif R.get("maxTrades") and len(ts) >= (num(R["maxTrades"]) or 99): est = "✋ máximo de trades"
+    else: est = "🟢 puedes operar"
+    return f"{len(ts)} trade{'s' if len(ts) != 1 else ''} · <b>{fmt_r(rd) if ts else '0R'}</b> · {est}"
+
+def menu_txt(cual, t):
+    hoy = hoy_dt().date(); h = iso(hoy)
+    if cual == "tareas":
+        ab = tareas_abiertas(t, h)
+        txt = cab("📝", "Tareas pendientes", f"{len(ab)} abierta" + ("s" if len(ab) != 1 else "")) + "\n\n"
+        txt += ("Toca una para tacharla." if ab else "<i>Nada pendiente. 👌</i>") + "\n\nNueva: <code>tarea mañana llamar al gestor</code>"
+        bot = [[{"text": "⬜ " + x.get("texto", "")[:40] + (" · semana" if x.get("semana") else " · atrasada" if (x.get("fecha") or h) < h else ""),
+                 "callback_data": "tareaok " + str(x["id"])}] for x in ab[:10]]
+        return txt, {"inline_keyboard": bot + [VOLVER]}
+    if cual == "trading":
+        lun = iso(lunes(hoy)); ts = trades_entre(t, lun, h)
+        rs = sum(num(x.get("r")) or 0 for x in ts); g = sum(1 for x in ts if (num(x.get("r")) or 0) > 0)
+        txt = cab("📈", "Trading", fecha_txt(hoy).capitalize()) + sec("Hoy") + "\n" + linea_trading(t, h)
+        txt += sec("Semana") + "\n" + (f"{len(ts)} trades · <b>{fmt_r(rs)}</b> · {round(100 * g / len(ts))}% ganados" if ts else "<i>Sin trades.</i>")
+        txt += "\n\nApuntar: <code>trade nq +1.5</code> · <code>trade es -1 corto B</code>"
+        return txt, {"inline_keyboard": [[{"text": "🧘 Hoy no opero", "callback_data": "noopero"}], VOLVER]}
+    if cual == "dinero":
+        mes = h[:7]; ms = [x for x in t["finanzas"] if (x.get("fecha") or "")[:7] == mes]
+        gas = sum(num(x.get("cantidad")) or 0 for x in ms if x.get("tipo") == "Gasto")
+        ing = sum(num(x.get("cantidad")) or 0 for x in ms if x.get("tipo") == "Ingreso")
+        txt = cab("💶", "Dinero", MESES_L[hoy.month - 1].capitalize()) + "\n\n"
+        txt += f"💰 Ingresos  <b>{ing:,.2f} €</b>\n💸 Gastos  <b>{gas:,.2f} €</b>\n⚖️ Balance  <b>{ing - gas:+,.2f} €</b>"
+        ult = sorted(ms, key=lambda x: x.get("fecha") or "", reverse=True)[:5]
+        if ult: txt += sec("Últimos") + "\n" + "\n".join(f"{'💸' if x.get('tipo') == 'Gasto' else '💰'} {num(x.get('cantidad')) or 0:g} € · {e(x.get('concepto', ''))}" for x in ult)
+        txt += "\n\nApuntar: <code>gasto 12 cena</code> · <code>ingreso 300 cliente</code>"
+        return txt, {"inline_keyboard": [VOLVER]}
+    if cual == "mas":
+        return cab("⚙️", "Más cosas"), BOTONES_MAS
+    hh, nh = hechos_hoy(t, h); ab = tareas_abiertas(t, h)
+    txt = cab("🤵", "Mayordomo", fecha_txt(hoy).capitalize()) + "\n\n"
+    txt += f"✅ Hábitos  <b>{hh}/{nh}</b>\n📝 Tareas pendientes  <b>{len(ab)}</b>\n📈 {linea_trading(t, h)}"
+    txt += "\n\n<i>Toca un botón o escríbeme normal, por ejemplo</i> <code>tarea mañana llamar</code>"
+    return txt, BOTONES
 
 def buscar(lista, texto, campo):
     q = sin_acentos(texto).strip()
@@ -508,14 +626,16 @@ def sacar_fecha(txt, pasado=False):
 
 PATRONES = [  # (orden, expresión). Acepta "/tarea", "tarea", "añade tarea", "apunta la tarea"…
     ("start", r"(start|hola|buenas|hey)\b.*"),
-    ("ayuda", r"(ayuda|help|comandos|menu|opciones|\?)"),
-    ("habitos", r"habitos"),
+    ("menu", r"(?:menu|opciones|\?)\s*(\w*)"),
+    ("ayuda", r"(ayuda|help|comandos|chuleta)"),
+    ("tareaok", r"tareaok\s+(\S+)"),
+    ("hecho", r"(?:marca(?:r)? )?(?:el )?habitos?\b\s*(.*)"),
     ("dia", r"(?:tengo dudas (?:del|de)\s*|que (?:paso|hice) (?:el\s*)?|como fue (?:el\s*)?|ver (?:el\s*)?)?(?:dia|fecha)\b\s*(.*)"),
     ("dia", r"(?:que (?:paso|hice)|como fue)\s+(.+)"),
     ("dia", r"(ayer|anteayer)"),
     ("copia", r"(?:haz (?:una )?|hacer (?:una )?)?copia(?: de seguridad)?|backup"),
     ("tarea", r"(?:a[nñ]ade|apunta|nueva|crea|pon)?\s*(?:una |la )?tarea:?\s*(.*)"),
-    ("hecha", r"(?:he hecho la tarea|tarea hecha|hecha|termine|acabe)\s+(.+)"),
+    ("hecha", r"(?:he hecho la tarea|tarea hecha|hecha|termine|acabe)\b\s*(.*)"),
     ("hecho", r"(?:he hecho|hecho|marca|marcar|cumplido|ya)\b\s*(.*)"),
     ("gasto", r"(?:a[nñ]ade |apunta )?(?:gasto|gaste|he gastado|pague)\b\s*(?:de\s+)?(.*)"),
     ("ingreso", r"(?:a[nñ]ade |apunta )?(?:ingreso|cobre|he cobrado|ingrese)\b\s*(?:de\s+)?(.*)"),
@@ -523,6 +643,7 @@ PATRONES = [  # (orden, expresión). Acepta "/tarea", "tarea", "añade tarea", "
     ("recordar", r"(?:recuerdame|recordar|recordatorio|avisame)\b\s*(.*)"),
     ("nota", r"(?:nota|apunta nota)\b\s*:?\s*(.*)"),
     ("noopero", r"(?:hoy )?no ?opero\b\s*(.*)"),
+    ("tareas", r"tareas|pendientes"), ("trading", r"trading|trades"), ("dinero", r"dinero|finanzas|gastos"),
     ("hoy", r"(?:que tengo )?hoy\??"),
     ("resumen", r"resumen"),
     ("semana", r"(?:resumen (?:de la )?)?semana(?:l)?"),
@@ -550,46 +671,66 @@ def responder(texto):
     if orden is None:
         n = re.fullmatch(r"\s*(\d+(?:[.,]\d+)?)\s*\w*\s*", sin_acentos(texto))
         esp = tg_leer().get("espera") or {}
-        if n and esp.get("hab"):  # respuesta a "¿cuánto?"
+        if (n or minutos(texto) is not None) and esp.get("hab"):  # respuesta a "¿cuánto?"
             t0 = leer_todo(); hs = habitos(t0)
             hb = next((x for x in hs if x["id"] == esp["hab"]), None)
-            if hb: orden, arg = "hecho", f"{hs.index(hb) + 1} {n.group(1)}"
+            if hb and hb.get("tipo") == "tiempo": orden, arg = "hecho", f"{hs.index(hb) + 1} {texto.strip()}"
+            elif hb and n: orden, arg = "hecho", f"{hs.index(hb) + 1} {n.group(1)}"
         else:  # "dormí 7 horas", "dormir 7.5", "ejercicio"
             t0 = leer_todo(); a = sin_acentos(texto)
             raiz = lambda w: w[:5] if len(w) > 5 else w
             for i, x in enumerate(habitos(t0)):
                 pal = [raiz(w) for w in sin_acentos(x["nombre"]).split() if len(w) > 3]
                 if pal and all(p in a for p in pal[:2]):
-                    m = re.search(r"(\d+(?:[.,]\d+)?)", a)
-                    orden, arg = "hecho", f"{i + 1} {m.group(1)}" if m else str(i + 1)
+                    m = re.search(r"\d.*|(?:media hora|(?:una )?hora y media)$" if x.get("tipo") == "tiempo" else r"\d+(?:[.,]\d+)?", a)
+                    orden, arg = "hecho", f"{i + 1} {m.group(0)}" if m else str(i + 1)
                     break
     t = leer_todo(); hoy = hoy_dt().date(); h = iso(hoy)
-    if orden == "start":
-        return "🤵 Hola, soy tu <b>Mayordomo</b>.\nEscribe /menu para ver todo lo que puedo hacer.", {"inline_keyboard": [[{"text": "📋 Ver menú", "callback_data": "menu"}]]}
+    if orden == "start" or orden == "menu": return menu_txt(arg if orden == "menu" else "", t)
+    if orden in ("tareas", "trading", "dinero"): return menu_txt(orden, t)
     if orden is None:
-        return "No te he entendido. 🤔\nEscribe /menu para ver lo que puedo hacer.", {"inline_keyboard": [[{"text": "📋 Ver menú", "callback_data": "menu"}]]}
+        return "🤔 No te he entendido.\n<i>Prueba con</i> <code>tarea …</code>, <code>habito …</code>, <code>trade …</code> <i>o mira la chuleta.</i>", {"inline_keyboard": [[{"text": "📋 Menú", "callback_data": "menu"}, {"text": "❓ Chuleta", "callback_data": "chuleta"}]]}
     if orden == "ayuda":
-        return AYUDA, BOTONES
-    PISTAS = {"tarea": "Escribe la tarea, por ejemplo: <code>/tarea mañana llamar al gestor</code>",
-              "trade": "Escribe el resultado en R, por ejemplo: <code>/trade nq +1.5</code> o <code>/trade es -1 corto</code>",
-              "gasto": "Escribe cantidad y concepto: <code>/gasto 12 cena</code>", "ingreso": "Escribe cantidad y concepto: <code>/ingreso 300 cliente</code>",
-              "recordar": "Dime hora y qué: <code>/recordar 18:00 llamar</code>", "nota": "Escribe la nota: <code>/nota dormí mal</code>"}
+        return AYUDA, {"inline_keyboard": [VOLVER]}
+    if orden == "tarea" and not arg.strip(): return menu_txt("tareas", t)
+    if orden == "trade" and not arg.strip(): return menu_txt("trading", t)
+    if orden in ("gasto", "ingreso") and not arg.strip(): return menu_txt("dinero", t)
+    if orden == "hecha" and not arg.strip(): return menu_txt("tareas", t)
+    if orden == "tareaok":
+        x = next((x for x in t["tareas"] if str(x.get("id")) == arg.strip()), None)
+        if not x: return "Esa tarea ya no existe."
+        if not x.get("hecha"):
+            x = hacer_tarea(x)
+            if not x.get("semana"): x["fecha"] = h
+            paso_hecho(t, x.get("texto")); guardar_doc("tareas", x); t["tareas"] = [x if str(y.get("id")) == arg.strip() else y for y in t["tareas"]]
+        n = len(tareas_abiertas(t, h))
+        return f"✅ Tachada: <s>{e(x.get('texto', ''))}</s>\n<i>{'¡No te queda nada! 🎉' if not n else f'Te quedan {n}.'}</i>", {"inline_keyboard": [[{"text": "📝 Ver pendientes", "callback_data": "menu tareas"}]]}
+    if orden == "recordar" and not arg.strip():
+        ahora = hoy_dt().isoformat(timespec="minutes")
+        recs = sorted([r for r in tg_leer().get("recordatorios") or [] if r.get("cuando", "") > ahora], key=lambda r: r["cuando"])
+        filas = "\n".join(f"⏰ {fecha_txt(datetime.date.fromisoformat(r['cuando'][:10]))} · <b>{r['cuando'][11:16]}</b> · {e(r.get('texto', ''))}" for r in recs[:10])
+        return cab("⏰", "Recordatorios") + "\n\n" + (filas or "<i>No tienes ninguno pendiente.</i>") + "\n\nNuevo: <code>recordar 18:00 llamar</code> · <code>recordar en 30 min …</code>"
+    PISTAS = {"nota": "Escribe la nota: <code>/nota dormí mal</code>"}
     if orden in PISTAS and not arg.strip(): return PISTAS[orden]
     if orden == "hecho" and not arg.strip(): orden = "habitos"
     if orden == "habitos":
         hs, vals = habitos(t), hab_dia(t, h)
         def etiqueta(x):
-            v = vals.get(x["id"]); extra = f" ({v:g} {x.get('unidad', '')})".rstrip() if x.get("tipo") == "num" and isinstance(v, (int, float)) else ""
+            v = vals.get(x["id"]); extra = f" ({hab_valor(x, v)})" if hab_valor(x, v) else ""
             return ("✅ " if hab_hecho(x, v) else "⬜ ") + x["nombre"] + extra
-        return "Toca uno para marcarlo:", {"inline_keyboard": [[{"text": etiqueta(x), "callback_data": "hecho " + str(i + 1)}] for i, x in enumerate(hs)]}
+        hh, nh = hechos_hoy(t, h)
+        return cab("✅", "Hábitos de hoy", f"{hh}/{nh} hechos") + "\n\nToca uno para marcarlo.", {"inline_keyboard": [[{"text": etiqueta(x), "callback_data": "hecho " + str(i + 1)}] for i, x in enumerate(hs)]}
     if orden == "copia":
         if not HACER_COPIA: return "No puedo hacer la copia ahora mismo. Hazla en la app: Configuración → Copia de seguridad."
         try: ruta = HACER_COPIA()
         except Exception as ex: return f"❌ No se pudo hacer la copia: {e(str(ex))}\nRevisa que la carpeta de copias de Configuración exista."
         mb = os.path.getsize(ruta) / 1e6
         return f"💾 Copia de seguridad hecha ({mb:.1f} MB).\nGuardada en: <code>{e(ruta)}</code>"
-    if orden == "hoy": return mensaje("manana")
-    if orden == "resumen": return mensaje("noche")
+    if orden == "hoy":
+        txt = mensaje("manana")
+        if hoy_dt().hour >= 13: txt = txt.replace("☀️ <b>Buenos días</b>", "📋 <b>Tu día</b>", 1)
+        return txt + "\n" + sec("Trading") + "\n" + linea_trading(t, h), {"inline_keyboard": [[{"text": "✅ Marcar hábitos", "callback_data": "habito"}, {"text": "📝 Tachar tareas", "callback_data": "menu tareas"}]]}
+    if orden == "resumen": return mensaje("noche"), BOTONES_RES
     if orden == "semana": return resumen_semana(t, hoy)
     if orden == "objetivos": return objetivos_txt(t)
     if orden == "racha": return racha_txt(t)
@@ -617,19 +758,37 @@ def responder(texto):
             # quizá era un hábito
             if buscar(habitos(t), arg, "nombre"): return responder("hecho " + arg)
             return "No encuentro esa tarea entre las pendientes."
-        x = dict(x, hecha=True); x.pop("fallida", None)
+        x = hacer_tarea(x)
         if not x.get("semana"): x["fecha"] = h
-        guardar_doc("tareas", x)
+        guardar_doc("tareas", x); paso_hecho(t, x.get("texto"))
         return f"✅ Tarea hecha: <b>{e(x.get('texto', ''))}</b>"
     if orden == "hecho":
         m = re.match(r"(.+?)\s+(\d+(?:[.,]\d+)?)\s*\w*$", arg)
         nombre, valor = (m.group(1), num(m.group(2))) if m else (arg, None)
+        mt = re.match(r"(.+?)\s+(\d.*|media hora|(?:una )?hora y media)$", arg, re.S | re.I)
+        ht = buscar(habitos(t), mt.group(1), "nombre") if mt else None
+        if ht and ht.get("tipo") == "tiempo": nombre, valor = mt.group(1), minutos(mt.group(2))  # en la app el tiempo va en minutos
         hb = buscar(habitos(t), nombre, "nombre") or buscar(habitos(t), arg, "nombre")
         if not hb:
             if buscar([x for x in t["tareas"] if not x.get("hecha")], arg, "texto"): return responder("hecha " + arg)
             nombres = "\n".join(f"{i + 1}. {e(x['nombre'])}" for i, x in enumerate(habitos(t)))
-            return f"No encuentro ese hábito. Tus hábitos:\n{nombres}\n\nEscribe por ejemplo <code>hecho 1</code>."
+            return f"No encuentro ese hábito. Tus hábitos:\n{nombres}\n\nEscribe por ejemplo <code>habito 1</code>."
         d = dict(t["dias"].get(h) or {"id": h, "h": {}, "nota": ""}); d["h"] = dict(d.get("h") or {})
+        if hb.get("tipo") == "tiempo":
+            i = habitos(t).index(hb) + 1
+            if valor is None or valor > 1440:
+                lleva = hab_valor(hb, d["h"].get(hb["id"]))
+                tg_guardar({"espera": {"hab": hb["id"], "dia": h}})
+                return ((f"Hoy llevas <b>{lleva}</b> de {e(hb['nombre'])}. ¿Cuántas horas en total?" if lleva else f"¿Cuántas horas de <b>{e(hb['nombre'])}</b> hoy?")
+                        + "\nToca o escríbelo: <code>2.5</code>, <code>1h30</code>, <code>45 min</code>.",
+                        {"inline_keyboard": [[{"text": x.replace(".", ",") + " h", "callback_data": f"hecho {i} {x}"} for x in fila] for fila in (("0.5", "1", "1.5", "2"), ("2.5", "3", "4", "5"))]})
+            tg_guardar({"espera": None})
+            d["h"][hb["id"]] = valor
+            guardar_doc("dias", d); t["dias"][h] = d
+            meta = num(hb.get("objetivo")) or 0
+            if not hab_hecho(hb, valor): pie = f" apuntado (tu meta es {fmt_min(60 * meta)})." if meta else " apuntado."
+            else: pie = f". 🔥 Racha: {racha(t, hb)}"
+            return f"{'✅' if hab_hecho(hb, valor) else '📝'} <b>{e(hb['nombre'])}</b>: {fmt_min(valor)}{pie}\n" + habitos_txt(t, h)
         if hb.get("tipo") == "num":
             if valor is None:
                 i = habitos(t).index(hb) + 1; obj = num(hb.get("objetivo")) or 1
@@ -708,10 +867,10 @@ def tg_escuchar():
     """Lee lo que le escribes al bot y contesta. El primer mensaje que le mandes conecta el bot con tu chat."""
     offset, listo = None, None
     while True:
-        st = tg_leer()
-        if not st.get("token"):
-            time.sleep(20); continue
         try:
+            st = tg_leer()
+            if not st.get("token") or not tg_cfg()["activo"]:  # apagado en Configuración → Avisos: ni se conecta
+                time.sleep(20); continue
             if listo != st.get("token"):  # al arrancar: comprueba el bot y quita un posible webhook (si no, no llegan mensajes)
                 yo = tg_api("getMe")
                 tg_api("deleteWebhook")
@@ -738,7 +897,14 @@ def tg_escuchar():
                     tg_guardar({"chat": chat})
                     tg_enviar("👋 Hola, soy tu <b>Mayordomo</b>. Ya estamos conectados.\nEscribe /menu para ver todo lo que puedo hacer.", chat); continue
                 try:
-                    tg_enviar(responder(txt))
+                    r = responder(txt)
+                    if cb and txt.startswith("menu") and msg.get("message_id"):  # moverse por el menú sin llenar el chat
+                        tx, bt = r if isinstance(r, tuple) else (r, None)
+                        d = {"chat_id": chat, "message_id": msg["message_id"], "text": tx, "parse_mode": "HTML", "disable_web_page_preview": True}
+                        if bt: d["reply_markup"] = bt
+                        try: tg_api("editMessageText", d); continue
+                        except Exception: pass
+                    tg_enviar(r)
                 except Exception as ex:
                     print(time.strftime("%Y-%m-%d %H:%M"), "Telegram (respuesta):", repr(ex))
                     tg_enviar("Algo ha fallado al apuntarlo. Prueba otra vez o hazlo en la app.")
