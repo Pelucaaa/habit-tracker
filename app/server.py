@@ -1,13 +1,16 @@
 # Habit tracker + Journal. Servidor local con Python estándar (no hay que instalar nada).
-import json, sqlite3, os, sys, uuid, webbrowser, mimetypes, zipfile, threading, time, glob, socket, ipaddress
+import json, sqlite3, os, sys, uuid, webbrowser, mimetypes, zipfile, threading, time, glob, socket, ipaddress, gzip, hashlib
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
-DIR = os.path.dirname(os.path.abspath(__file__))
-DB = os.path.join(DIR, "datos.db")
+APP = os.path.dirname(os.path.abspath(__file__))  # código
+DIR = os.path.dirname(APP)  # carpeta principal
+DATOS = os.path.join(DIR, "datos")
+DB = os.path.join(DATOS, "datos.db")
 IMG = os.path.join(DIR, "imagenes")
+TIPOS_IMG = ("trades", "muro", "modelos", "portadas")  # subcarpetas de imagenes
 PORT = 8790  # 8765 lo usa Phonebox
 ESTATICOS = {"sw.js": "text/javascript", "manifest.json": "application/manifest+json", "icon-192.png": "image/png", "icon-512.png": "image/png"}
-COLECCIONES = {"trades", "dias", "config", "notas", "tareas", "objetivos", "finanzas", "muro"}
+COLECCIONES = {"trades", "dias", "config", "notas", "tareas", "objetivos", "finanzas", "muro", "rutinas"}
 
 def db():
     con = sqlite3.connect(DB)
@@ -58,15 +61,16 @@ def ultima_copia(carpeta):
 def hacer_copia():
     carpeta = carpeta_copias()
     os.makedirs(carpeta, exist_ok=True)
-    tmp = os.path.join(DIR, "copia-tmp.db")
+    tmp = os.path.join(DATOS, "copia-tmp.db")
     src, dst = sqlite3.connect(DB), sqlite3.connect(tmp)
     src.backup(dst)  # copia consistente aunque la app esté escribiendo
     src.close(); dst.close()
     ruta = os.path.join(carpeta, time.strftime("copia-%Y-%m-%d_%H%M.zip"))
     with zipfile.ZipFile(ruta, "w", zipfile.ZIP_DEFLATED) as z:
         z.write(tmp, "datos.db")
-        for f in glob.glob(os.path.join(IMG, "*")):
-            z.write(f, os.path.join("imagenes", os.path.basename(f)))
+        for f in glob.glob(os.path.join(IMG, "**", "*"), recursive=True):
+            if os.path.isfile(f):
+                z.write(f, os.path.relpath(f, DIR))
     os.remove(tmp)
     for viejo in sorted(glob.glob(os.path.join(carpeta, "copia-*.zip")), key=os.path.getmtime)[:-COPIAS_MAX]:
         os.remove(viejo)
@@ -88,7 +92,7 @@ import mayordomo
 
 def vigilar_cambios(srv):
     """Si se actualiza server.py o mayordomo.py, la app se reinicia sola (ya no hace falta cerrarla y abrirla)."""
-    archivos = [os.path.join(DIR, f) for f in ("server.py", "mayordomo.py")]
+    archivos = [os.path.join(APP, f) for f in ("server.py", "mayordomo.py")]
     marca = lambda: [os.path.getmtime(f) if os.path.exists(f) else 0 for f in archivos]
     antes = marca()
     while True:
@@ -103,18 +107,32 @@ def vigilar_cambios(srv):
 def reiniciar(srv):
     srv.server_close()  # libera el puerto antes de abrir la nueva
     import subprocess
-    subprocess.Popen([sys.executable, os.path.join(DIR, "server.py")], cwd=DIR, env=dict(os.environ, NO_BROWSER="1"),
+    subprocess.Popen([sys.executable, os.path.join(APP, "server.py")], cwd=DIR, env=dict(os.environ, NO_BROWSER="1"),
                      creationflags=getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))
     os._exit(0)
 
 class H(BaseHTTPRequestHandler):
-    def responder(self, cuerpo, tipo="application/json; charset=utf-8", codigo=200):
+    def responder(self, cuerpo, tipo="application/json; charset=utf-8", codigo=200, cache="no-store"):
+        if not isinstance(cuerpo, bytes):
+            cuerpo = cuerpo.encode("utf-8")
+        marca = f'"{hashlib.md5(cuerpo).hexdigest()}"' if cache == "no-cache" else None  # si no ha cambiado, no se vuelve a mandar
+        if marca and self.headers.get("If-None-Match") == marca:
+            codigo, cuerpo = 304, b""
+        comprimir = len(cuerpo) > 1000 and not tipo.startswith("image/") and "gzip" in (self.headers.get("Accept-Encoding") or "")
+        if comprimir:
+            cuerpo = gzip.compress(cuerpo, 5)
         self.send_response(codigo)
         self.send_header("Content-Type", tipo)
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(cuerpo)))
+        self.send_header("Cache-Control", cache)
+        if marca:
+            self.send_header("ETag", marca)
+        if comprimir:
+            self.send_header("Content-Encoding", "gzip")
+            self.send_header("Vary", "Accept-Encoding")
         self.cors()
         self.end_headers()
-        self.wfile.write(cuerpo if isinstance(cuerpo, bytes) else cuerpo.encode("utf-8"))
+        self.wfile.write(cuerpo)
 
     def cors(self):
         # Si el PC cambia de IP, el móvil puede seguir con la app abierta en la IP antigua:
@@ -138,7 +156,7 @@ class H(BaseHTTPRequestHandler):
 
     def partes(self):
         p = self.path.split("?")[0].strip("/").split("/")
-        return p + [None] * (3 - len(p))
+        return (p + [None] * 3)[:3]
 
     def permitido(self):
         # solo este PC y aparatos de la wifi de casa (IPs privadas)
@@ -151,7 +169,7 @@ class H(BaseHTTPRequestHandler):
     def handle_one_request(self):
         try:
             return super().handle_one_request()
-        except (ConnectionResetError, BrokenPipeError):
+        except ConnectionError:  # el navegador cerró antes de terminar
             self.close_connection = True
 
     def do_GET(self):
@@ -159,21 +177,25 @@ class H(BaseHTTPRequestHandler):
             return self.send_error(403)
         a, b, c = self.partes()
         if a in ESTATICOS and not b:
-            with open(os.path.join(DIR, a), "rb") as f:
-                return self.responder(f.read(), ESTATICOS[a])
+            with open(os.path.join(APP, a), "rb") as f:
+                return self.responder(f.read(), ESTATICOS[a], cache="no-cache")
         if a == "api" and b == "red":
             return self.responder(json.dumps({"ip": ip_local(), "puerto": PORT}))
         if a == "":
-            with open(os.path.join(DIR, "index.html"), "rb") as f:
-                return self.responder(f.read(), "text/html; charset=utf-8")
+            with open(os.path.join(APP, "index.html"), "rb") as f:
+                return self.responder(f.read(), "text/html; charset=utf-8", cache="no-cache")
         if a == "manual":
             with open(os.path.join(DIR, "MANUAL.md"), "rb") as f:
-                return self.responder(f.read(), "text/plain; charset=utf-8")
-        if a == "img" and b and os.path.basename(b) == b:
-            ruta = os.path.join(IMG, b)
-            if os.path.isfile(ruta):
+                return self.responder(f.read(), "text/plain; charset=utf-8", cache="no-cache")
+        if a == "img" and b:
+            if b in TIPOS_IMG and c:
+                rutas = [os.path.join(IMG, b, os.path.basename(c))]
+            else:  # dirección antigua sin subcarpeta (p. ej. guardada en el móvil)
+                rutas = [os.path.join(IMG, t, os.path.basename(b)) for t in ("",) + TIPOS_IMG]
+            ruta = next((r for r in rutas if os.path.isfile(r)), None)
+            if ruta:
                 with open(ruta, "rb") as f:
-                    return self.responder(f.read(), mimetypes.guess_type(ruta)[0] or "application/octet-stream")
+                    return self.responder(f.read(), mimetypes.guess_type(ruta)[0] or "application/octet-stream", cache="public, max-age=31536000, immutable")  # cada imagen tiene su nombre: no cambia
         if a == "api" and b == "telegram":
             st = tg_leer()
             return self.responder(json.dumps({"token": bool(st.get("token")), "chat": bool(st.get("chat")), "bot": st.get("bot"), "error": st.get("error")}, ensure_ascii=False))
@@ -234,11 +256,14 @@ class H(BaseHTTPRequestHandler):
             ext = {"image/png": ".png", "image/jpeg": ".jpg", "image/gif": ".gif", "image/webp": ".webp"}.get(self.headers.get("Content-Type"))
             if not ext:
                 return self.send_error(400, "Solo imágenes")
-            os.makedirs(IMG, exist_ok=True)
+            tipo = self.path.partition("?tipo=")[2]
+            if tipo not in TIPOS_IMG:
+                tipo = "trades"
+            os.makedirs(os.path.join(IMG, tipo), exist_ok=True)
             nombre = uuid.uuid4().hex + ext
-            with open(os.path.join(IMG, nombre), "wb") as f:
+            with open(os.path.join(IMG, tipo, nombre), "wb") as f:
                 f.write(cuerpo)
-            return self.responder(json.dumps({"url": "/img/" + nombre}))
+            return self.responder(json.dumps({"url": f"/img/{tipo}/{nombre}"}))
         if a == "api" and b in COLECCIONES:
             try:
                 doc = json.loads(cuerpo)
@@ -266,7 +291,7 @@ class H(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     if sys.stdout is None:  # abierta sin ventana (pythonw): los mensajes van a registro.log
-        sys.stdout = sys.stderr = open(os.path.join(DIR, "registro.log"), "a", encoding="utf-8", buffering=1)
+        sys.stdout = sys.stderr = open(os.path.join(DATOS, "registro.log"), "a", encoding="utf-8", buffering=1)
     abrir = lambda: os.environ.get("NO_BROWSER") or webbrowser.open(f"http://localhost:{PORT}")
     try:
         socket.create_connection(("127.0.0.1", PORT), timeout=1).close()
@@ -295,6 +320,7 @@ if __name__ == "__main__":
     except OSError as e:
         print("No se pudo abrir el puerto", PORT, e)
         raise
+    os.makedirs(DATOS, exist_ok=True)  # recién descargada no hay carpeta de datos
     db().close()
     threading.Thread(target=copias_semanales, daemon=True).start()
     mayordomo.HACER_COPIA = hacer_copia  # para el comando "copia" del bot

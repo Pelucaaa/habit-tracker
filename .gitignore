@@ -1,11 +1,11 @@
 # Datos personales: no se suben
-datos.db
-datos.db-*
-copia-tmp.db
+datos/
 imagenes/
 copias/
-fotos-pendientes/
+Videos/
+datos.db*
+telegram.json
+registro.log
+*.jks
 *.zip
 __pycache__/
-registro.log
-telegram.json
